@@ -2,7 +2,7 @@ import { openTab } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
 import { contextMenu, hide, pick, show } from './helpers'
 
-const MENU = [{ label: 'Back' }, { label: 'Reload' }, { separator: true }, { label: 'Save Page As…' }, { label: 'Print…' }, { label: 'Share…' }, { separator: true }, { label: 'View Page Source' }]
+const MENU = [{ label: 'Back' }, { label: 'Reload' }, { separator: true }, { label: 'Save Page As…' }, { label: 'Print…' }, { label: 'Share…' }, { label: 'Translate Page' }, { separator: true }, { label: 'View Page Source' }]
 const FORMATS = [{ label: 'Web Archive (Safari)', checked: true }, { label: 'Web Page, HTML Only' }, { label: 'PDF' }]
 
 export default defineArxScene({
