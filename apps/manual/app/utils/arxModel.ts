@@ -682,7 +682,7 @@ export function demoSettings(): ArxSettings {
       { site: 'swift.org', user: 'maxk', shown: false },
     ],
     passwordQuery: '',
-    agents: [{ name: 'Claude Code', detail: 'Personal · Read tabs' }],
+    agents: [{ name: 'Claude Code', detail: 'Connected, Standard' }],
     sheet: null,
     addSite: null,
     defaults: [
