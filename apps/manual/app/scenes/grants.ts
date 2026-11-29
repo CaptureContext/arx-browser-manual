@@ -21,7 +21,7 @@ export default defineArxScene({
       { label: 'Interact with pages', detail: 'What it can do', toggle: false },
       { label: 'Ask before changes', popup: 'Every time' },
     ]
-    const dialog = show(world, { kind: 'dialog', id: 'grant', width: 440, dim: true, title: 'Claude Code', subtitle: 'Agents › Clients', rows, buttons: [{ label: 'Done', primary: true }] })
+    const dialog = show(world, { kind: 'dialog', id: 'grant', width: 440, dim: true, title: 'Claude Code', subtitle: 'MCP › Clients', rows, buttons: [{ label: 'Done', primary: true }] })
     await wait(1000)
     await click('row:Work')
     dialog.rows![1]!.check = true

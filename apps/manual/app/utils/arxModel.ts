@@ -449,7 +449,7 @@ export interface ArxSettings {
   /** A pane drawn from sections, as most of Settings is: General, Appearance & Sound and so on. */
   custom?: { pane: string, title: string, subtitle?: string, back?: boolean, sections: ArxFormSection[], scroll?: number }
   appLinks?: ArxAppLinks
-  /** The pane on show: a profile's page, or Links, Passwords, Agents, Developer. */
+  /** The pane on show: a profile's page, or Links, Passwords, MCP, Developer. */
   pane: 'profile' | 'links' | 'passwords' | 'agents' | 'developer' | 'custom' | 'applinks'
   /** How far the profile pane is scrolled, in points; 230 puts Downloads at the top. */
   scroll: number
