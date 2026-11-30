@@ -4,7 +4,7 @@ import type { ArxSettings } from '~/utils/arxModel'
 // Arx's Settings window (900 × 712) on a profile's page, scrolled to its data,
 // with the Site Settings and Clear Browsing Data sheets.
 const props = defineProps<{ settings: ArxSettings }>()
-const paneLabel = computed(() => props.settings.pane === 'custom' ? props.settings.custom?.pane : ({ profile: 'Profiles', links: 'Links', passwords: 'Profiles', agents: 'Advanced', developer: 'Developer', applinks: 'Links', custom: '' })[props.settings.pane])
+const paneLabel = computed(() => props.settings.pane === 'custom' ? props.settings.custom?.pane : ({ profile: 'Profiles', links: 'Links', passwords: 'Profiles', agents: 'MCP', developer: 'Developer', applinks: 'Links', custom: '' })[props.settings.pane])
 const passwords = computed(() => props.settings.passwords.filter(row => !props.settings.passwordQuery || row.site.includes(props.settings.passwordQuery)))
 
 const panes = [
@@ -15,6 +15,7 @@ const panes = [
   { label: 'Links', color: '#34aadc', icon: 'link' },
   { label: 'Shortcuts', color: '#8e8e93', icon: 'command-symbol' },
   { label: 'Appearance & Sound', color: '#ff6b5b', icon: 'sun' },
+  { label: 'MCP', color: '#4fc9b5', icon: 'plug' },
   { label: 'Developer', color: '#e8833a', icon: 'hammer' },
   { label: 'Advanced', color: '#8e8e93', icon: 'app-window-list' },
 ]
@@ -132,8 +133,8 @@ const panes = [
       </template>
 
       <template v-else-if="settings.pane === 'agents'">
-        <header><span><b>Local assistants (MCP)</b><small>Advanced</small></span></header>
-        <p class="settings__intro">Apps on this Mac that can use Arx through its MCP server, each with its own grant.</p>
+        <header><span><b>Clients</b><small>MCP</small></span></header>
+        <p class="settings__intro">Connect a trusted assistant on this Mac to selected browser context. New clients have no access until you grant it.</p>
         <div class="group">
           <div v-for="agent in settings.agents" :key="agent.name" class="line is-link is-new" :data-arx="`agent:${agent.name}`"><Icon name="raycast:terminal" /><span class="line__text">{{ agent.name }}<small>{{ agent.detail }}</small></span><Icon name="raycast:chevron-right" /></div>
         </div>
