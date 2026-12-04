@@ -2,7 +2,8 @@
 import type { ArxWorld } from '~/utils/arxModel'
 
 // The command bar (⌘T, ⌘L, ⌘K): 573 points wide, 22% down the window, with a
-// 60-point field and 48-point rows; the highlighted row takes the accent.
+// 60-point field and 48-point rows; the highlighted row takes the accent. The field and
+// the results are two panels, 8 points apart, as Arx draws them.
 const props = defineProps<{ bar: NonNullable<ArxWorld['commandBar']> }>()
 const actions = computed(() => {
   const query = props.bar.actions?.query.toLowerCase() ?? ''
@@ -50,14 +51,20 @@ const actions = computed(() => {
   position: absolute;
   top: 176px;
   left: 50%;
+  display: grid;
+  gap: 8px;
   width: 573px;
-  overflow: hidden;
   translate: -50% 0;
+  color: var(--arx-text);
+  animation: bar-in .22s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.bar__field,
+.bar__rows {
+  overflow: hidden;
   border-radius: 16px;
   background: var(--arx-command);
   box-shadow: 0 0 0 1px var(--arx-hairline), 0 24px 60px rgb(0 0 0 / .22), 0 4px 12px rgb(0 0 0 / .08);
-  color: var(--arx-text);
-  animation: bar-in .22s cubic-bezier(.2, .9, .3, 1.2);
 }
 
 .bar__field {
@@ -135,7 +142,6 @@ const actions = computed(() => {
   display: grid;
   gap: 2px;
   padding: 8px;
-  border-top: 1px solid var(--arx-hairline);
 }
 
 .bar__row {

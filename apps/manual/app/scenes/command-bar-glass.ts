@@ -10,7 +10,7 @@ const ACTIONS = [
 ]
 
 export default defineArxScene({
-  caption: 'The command bar is a glass panel in a raised frame, and the highlighted result is raised too. Actions ⌘K floats over the results in the corner; click it and it becomes a search field with the result\'s actions above it. Esc brings Actions ⌘K back.',
+  caption: 'The command bar is two glass panels in raised frames, the search field and the results, and the highlighted result is raised too. Actions ⌘K floats over the results in the corner; click it and it becomes a search field with the result\'s actions above it. Esc brings Actions ⌘K back.',
   setup(world) {
     world.selected = 'repos'
   },
