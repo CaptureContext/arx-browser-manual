@@ -9,8 +9,10 @@ const props = defineProps<{ world: ArxWorld }>()
 const root = ref<HTMLElement>()
 const space = computed(() => props.world.spaces[Math.round(props.world.space)]!)
 const selected = computed(() => selectedIn(props.world, space.value))
-const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 8 : 286)
-const right = computed(() => props.world.chat ? props.world.chat.width + 8 : 8)
+// With the sidebar hidden the page fills the window: no inset, border or shadow.
+const bleed = computed(() => props.world.sidebarHidden && !props.world.library)
+const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 0 : 286)
+const right = computed(() => props.world.chat ? props.world.chat.width + 8 : bleed.value ? 0 : 8)
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
 // and clamped to the ends, placed so the selected row is level with the arrow.
@@ -82,7 +84,7 @@ watch(() => props.world.card, async (card) => {
     <ArxSidebar v-else :world="world" :class="{ 'is-hidden': world.sidebarHidden && !world.sidebarFloating, 'is-floating': world.sidebarHidden && world.sidebarFloating }" />
 
     <div class="content" :style="{ left: `${left}px`, right: `${right}px` }">
-      <div class="stack" :class="{ 'is-receded': world.peek?.open }">
+      <div class="stack" :class="{ 'is-receded': world.peek?.open, 'is-bleed': bleed && !world.chat }">
         <template v-if="world.split">
           <div class="panes" :class="{ 'is-vertical': world.split.vertical }">
             <template v-for="(id, index) in world.split.panes" :key="id">
@@ -249,7 +251,7 @@ watch(() => props.world.card, async (card) => {
       <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" /><span>{{ world.tabs[world.drag.id]!.title }}</span>
     </div>
     <div v-if="world.tileDrag && world.drag" class="ghost is-tile" :style="{ left: `${world.drag.x - 30}px`, top: `${world.drag.y - 22}px` }">
-      <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" :size="18" />
+      <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" />
     </div>
   </div>
 </template>
@@ -260,30 +262,21 @@ watch(() => props.world.card, async (card) => {
   width: 1280px;
   height: 800px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 18px;
   color: var(--arx-text);
   box-shadow: 0 0 0 .5px rgb(0 0 0 / .25), 0 22px 70px rgb(0 0 0 / .3);
-  font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* The window's material: the desktop's wallpaper, blurred, showing through the window's
-   tint, under a layer of film grain, as the website's live preview draws it. The tint can
-   thin out to let what's behind the window show, and eases when it follows another page. */
+/* The window's material: the desktop, blurred, under the veil and the chrome's color (see
+   the tokens in ArxStage). The tint can thin out to let what's behind the window show, and
+   eases when it follows another page. */
 .tint {
   position: absolute;
   inset: 0;
-  background: var(--arx-wallpaper), var(--arx-window-base);
+  background: var(--arx-window-tint), var(--arx-wallpaper), var(--arx-desktop);
   transition: opacity .15s linear;
-}
-
-.tint::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
-  opacity: var(--arx-grain-opacity);
 }
 
 /* A tint of its own fades in over the default one, so nothing behind shows through meanwhile. */
@@ -313,7 +306,7 @@ watch(() => props.world.card, async (card) => {
   justify-items: center;
   gap: 22px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--arx-command) 55%, transparent);
   box-shadow: 0 0 0 .5px var(--arx-page-border);
   animation: fade-in .3s;
@@ -402,7 +395,7 @@ watch(() => props.world.card, async (card) => {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   transition: background .2s, color .2s;
 }
 
@@ -416,14 +409,14 @@ watch(() => props.world.card, async (card) => {
 }
 
 .reader article small {
-  font: 600 .72em -apple-system, Inter, system-ui, sans-serif;
+  font: 600 .72em -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   opacity: .6;
 }
 
 .reader article h1 {
   margin: .2em 0 .5em;
   color: inherit;
-  font: 700 1.9em/1.15 -apple-system, Inter, system-ui, sans-serif;
+  font: 700 1.9em/1.15 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
 }
 
 .reader article p {
@@ -810,10 +803,10 @@ watch(() => props.world.card, async (card) => {
    it, blurred. */
 .is-floating {
   z-index: 2;
-  inset: 8px auto 8px 8px;
-  border-radius: 10px;
+  inset: 6px auto 6px 6px;
+  border-radius: 12px;
   background: var(--arx-panel);
-  box-shadow: 0 20px 60px rgb(20 10 40 / .3), 0 0 0 .5px var(--arx-hairline-strong);
+  box-shadow: 0 4px 40px rgb(0 0 0 / .45), 0 0 0 1px var(--arx-hairline-strong);
   backdrop-filter: blur(32px) saturate(1.6);
 }
 
@@ -875,7 +868,7 @@ watch(() => props.world.card, async (card) => {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--arx-dim);
   opacity: 0;
   pointer-events: none;
@@ -890,9 +883,18 @@ watch(() => props.world.card, async (card) => {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 0 0 .5px var(--arx-page-border), 0 1px 3px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 .5px var(--arx-page-border), 0 1px 6px rgb(0 0 0 / .12);
+}
+
+.stack.is-bleed {
+  inset: 0;
+}
+
+.stack.is-bleed .page-card {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .panes {
@@ -913,7 +915,7 @@ watch(() => props.world.card, async (card) => {
 }
 
 .page-card.is-focused {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--arx-accent) 75%, transparent), 0 1px 3px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 1.5px var(--arx-accent), 0 1px 6px rgb(0 0 0 / .12);
 }
 
 .pane-header {
@@ -1167,13 +1169,13 @@ watch(() => props.world.card, async (card) => {
   align-items: center;
   gap: 8px;
   width: 240px;
-  height: 34px;
+  height: 36px;
   padding: 0 10px;
-  border-radius: 9.5px;
+  border-radius: 12px;
   background: var(--arx-selected);
   box-shadow: 0 8px 22px rgb(0 0 0 / .18);
   color: var(--arx-text);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   overflow: hidden;
   pointer-events: none;
@@ -1380,10 +1382,10 @@ watch(() => props.world.card, async (card) => {
 
 .ghost.is-tile {
   justify-content: center;
-  width: 61px;
+  width: 61.5px;
   height: 44px;
   padding: 0;
-  border-radius: 12.3px;
+  border-radius: 12.32px;
 }
 
 .sheet-enter-active,
