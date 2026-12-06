@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ArxWorld } from '~/utils/arxModel'
 import { selectedIn, speakerIcon } from '~/utils/arxModel'
+import { peekPinch, spaceCards } from '~/utils/arxMotion'
 
 // An Arx window, 1280 × 800 points: the tinted frame, the sidebar, the page card
 // (or a Split View), and whatever floats over them.
@@ -13,6 +14,36 @@ const selected = computed(() => selectedIn(props.world, space.value))
 const bleed = computed(() => props.world.sidebarHidden && !props.world.library)
 const left = computed(() => props.world.library ? 416 : props.world.sidebarHidden ? 0 : 286)
 const right = computed(() => props.world.chat ? props.world.chat.width + 8 : bleed.value ? 0 : 8)
+
+// A Peek's card stands over the pane it came from: the pane's height, about 7% of its width
+// free on each side and never less than its buttons need (BrowserMetrics.Peek.frame). A pinch
+// over it moves the card and the page behind (peekPinch), and while the page area moves
+// between spaces the card rides with the page it's over.
+const pane = computed(() => 1280 - left.value - right.value)
+const pinch = computed(() => peekPinch(props.world.peek?.pinch))
+const peekShown = computed(() => !!props.world.peek?.open && !props.world.peek.parked)
+const peekStyle = computed(() => {
+  const peek = props.world.peek!
+  const inset = Math.min(Math.max(54, Math.round(pane.value * .07)), pane.value / 4) * (1 - pinch.value.expansion)
+  const move = props.world.spaceMove
+  const ride = move ? spaceCards(move.style, move.progress, Math.sign(move.to - move.from), pane.value).outgoing : null
+  return {
+    left: `${inset}px`,
+    right: `${inset}px`,
+    visibility: peek.parked ? 'hidden' as const : undefined,
+    transformOrigin: ride ? '50% 50%' : `${peek.origin[0] - left.value - inset}px ${peek.origin[1] - 8}px`,
+    transform: ride ? `translateX(${ride.translation}px) scale(${ride.scale})` : undefined,
+  }
+})
+// The page behind follows a pinch frame by frame; grown to the pane, the card covers it and it's
+// back at once, so nothing moves when the card goes.
+const behindStyle = computed(() => {
+  if (!peekShown.value || props.world.peek!.pinch === undefined) return undefined
+  const { behind, expansion } = pinch.value
+  return expansion >= 1
+    ? { transform: 'none', opacity: 1, filter: 'none', transition: 'none' }
+    : { transform: `scale(${behind.scale})`, opacity: behind.opacity, filter: `blur(${behind.blur}px)`, transition: 'none' }
+})
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
 // and clamped to the ends, placed so the selected row is level with the arrow.
@@ -68,14 +99,14 @@ const captureMenu = [
 </script>
 
 <template>
-  <div ref="root" class="window" :class="{ 'is-zen': world.sidebarHidden, 'is-away': world.windowHidden, 'is-clear': world.look.wallpaper }" :style="ink">
+  <div ref="root" class="window" :class="{ 'is-zen': world.sidebarHidden, 'is-away': world.windowHidden, 'is-clear': world.look.wallpaper, 'is-desktop': world.desktop }" :style="ink">
     <div v-if="world.look.wallpaper" class="backdrop" />
     <div class="tint" :style="{ opacity: world.look.opacity }"><i :style="{ backgroundColor: world.look.tint ?? 'transparent' }" /></div>
     <ArxLibrary v-if="world.library" :world="world" :library="world.library" />
     <ArxSidebar v-else :world="world" :class="{ 'is-hidden': world.sidebarHidden && !world.sidebarFloating, 'is-floating': world.sidebarHidden && world.sidebarFloating }" />
 
-    <div class="content" :style="{ left: `${left}px`, right: `${right}px` }">
-      <div class="stack" :class="{ 'is-receded': world.peek?.open, 'is-bleed': bleed && !world.chat }">
+    <div class="content" :class="{ 'is-moving': world.spaceMove }" :style="{ left: `${left}px`, right: `${right}px` }">
+      <div class="stack" :class="{ 'is-receded': peekShown, 'is-bleed': bleed && !world.chat, 'is-away': world.spaceMove }" :style="behindStyle">
         <template v-if="world.split">
           <div class="panes" :class="{ 'is-vertical': world.split.vertical }">
             <template v-for="(id, index) in world.split.panes" :key="id">
@@ -176,22 +207,26 @@ const captureMenu = [
         </template>
       </div>
 
+      <ArxSpaceMove v-if="world.spaceMove" :world="world" :move="world.spaceMove" :width="pane" :receded="peekShown" />
       <Transition name="peek">
         <div
           v-if="world.peek?.open"
           class="peek"
-          :style="{ transformOrigin: `${world.peek.origin[0] - left - 49}px ${world.peek.origin[1] - 39}px` }"
+          :class="{ 'is-handed-over': pinch.expansion >= 1 }"
+          :style="peekStyle"
           data-arx="peek"
         >
-          <div class="peek__card"><ArxPage :tab="world.tabs[world.peek.tab]!" /></div>
-          <div class="peek__controls">
-            <span data-arx="peek:close"><ArxSymbol name="xmark" weight="medium" /></span>
-            <span data-arx="peek:tab"><ArxSymbol name="arrow.up.left.and.arrow.down.right" weight="medium" /></span>
-            <span data-arx="peek:little"><ArxSymbol name="macwindow" weight="medium" /></span>
+          <div class="peek__pinch" :style="{ transform: `scale(${pinch.cardScale})`, opacity: pinch.cardOpacity }">
+            <div class="peek__card" :style="{ borderRadius: `${pinch.radius}px`, '--peek-shadow': pinch.shadow }"><ArxPage :tab="world.tabs[world.peek.tab]!" /></div>
+            <div class="peek__controls" :style="{ opacity: pinch.chrome }">
+              <span data-arx="peek:close"><ArxSymbol name="xmark" weight="medium" /></span>
+              <span data-arx="peek:tab"><ArxSymbol name="arrow.up.left.and.arrow.down.right" weight="medium" /></span>
+              <span data-arx="peek:little"><ArxSymbol name="macwindow" weight="medium" /></span>
+            </div>
           </div>
         </div>
       </Transition>
-      <ArxPresenceLayer v-if="world.agent" :agent="world.agent" style="inset: 8px 0" />
+      <ArxPresenceLayer v-if="world.agent && !world.windowHidden" :agent="world.agent" style="inset: 8px 0" />
     </div>
 
     <Transition name="fade"><ArxChatPanel v-if="world.chat" :chat="world.chat" /></Transition>
@@ -222,6 +257,7 @@ const captureMenu = [
     </Transition>
     <ArxSiteMenu v-if="world.siteMenu" :menu="world.siteMenu" />
     <ArxCommandBar v-if="world.commandBar" :bar="world.commandBar" />
+    <Transition name="fade"><ArxExtensionPopup v-if="world.extensionPopup" :popup="world.extensionPopup" /></Transition>
     <Transition name="sheet">
       <div v-if="world.saveSheet" class="save-sheet">
         <b>Save</b>
@@ -236,6 +272,7 @@ const captureMenu = [
       <ArxDevTools :devtools="world.devtools" />
     </section>
     <ArxOverlays :world="world" :overlays="world.overlays" />
+    <Transition name="fade"><ArxUpdateAlert v-if="world.updateAlert" :alert="world.updateAlert" /></Transition>
     <ArxMenu v-if="world.menu" :menu="world.menu" />
     <Transition name="fade">
       <div v-if="world.toast" class="toast" :style="{ right: `${right + 8}px` }"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span><i v-else class="toast__share"><ArxSymbol name="square.and.arrow.up" /></i></div>
@@ -857,22 +894,27 @@ const captureMenu = [
 .stack {
   position: absolute;
   inset: 8px 0;
+  /* It steps back behind a Peek and comes forward again on the Peek's opening spring. */
+  transition: transform .34s cubic-bezier(.3, 1.12, .4, 1), opacity .34s cubic-bezier(.3, 1, .4, 1), filter .34s cubic-bezier(.3, 1, .4, 1);
 }
 
-/* Behind a Peek the page stays where it is and dims. */
-.stack::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  background: var(--arx-dim);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .3s;
+/* Behind a Peek the page card steps back to 96% of its size, out of focus, and fades to 70%
+   (BrowserMetrics.Peek): blurred rather than covered, so the page stays itself. */
+.stack.is-receded {
+  transform: scale(.96);
+  opacity: .7;
+  filter: blur(12px);
 }
 
-.stack.is-receded::after {
-  opacity: 1;
+/* While the page area moves between spaces its pages travel as cards of their own (ArxSpaceMove),
+   clipped a page card's margin past its place. */
+.stack.is-away {
+  visibility: hidden;
+  transition: none;
+}
+
+.content.is-moving {
+  clip-path: inset(0 -8px);
 }
 
 .page-card {
@@ -1068,11 +1110,17 @@ const captureMenu = [
   animation: fade-in .2s;
 }
 
-/* Peek: a card over the dimmed page, 56 points in from its left, with its buttons in a
-   column of that width on the right. */
+/* Peek: a card over the page that stepped back, as tall as the pane and centered on it, with
+   its buttons in the margin on the right. Its sides are set from the pane's width. */
 .peek {
   position: absolute;
-  inset: 39px 49px;
+  inset: 8px 69px;
+}
+
+/* A pinch together scales and fades the whole card, buttons included, about the page's centre. */
+.peek__pinch {
+  position: absolute;
+  inset: 0;
 }
 
 .peek__card {
@@ -1081,7 +1129,7 @@ const captureMenu = [
   overflow: hidden;
   border-radius: 12.86px;
   background: #fff;
-  box-shadow: 0 16px 80px rgb(0 0 0 / .3), 0 0 0 .5px var(--arx-hairline-strong);
+  box-shadow: 0 16px 80px rgb(0 0 0 / calc(.3 * var(--peek-shadow, 1))), 0 0 0 .5px var(--arx-page-border);
 }
 
 .peek__controls {
@@ -1184,6 +1232,17 @@ const captureMenu = [
 
 .window.is-away > :not(.overlays) {
   visibility: hidden;
+}
+
+/* On a desktop, other windows reach past this one's edges, so it doesn't clip: its
+   material takes the window's corners itself. */
+.window.is-desktop {
+  overflow: visible;
+}
+
+.window.is-desktop > .tint {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .devtools-window {
@@ -1451,6 +1510,11 @@ const captureMenu = [
 .peek-leave-to {
   opacity: 0;
   transform: scale(.4);
+}
+
+/* Grown to the pane by a pinch, the card hands its page to the tab and goes at once. */
+.peek-leave-active.is-handed-over {
+  transition: none;
 }
 
 .swap-enter-active,

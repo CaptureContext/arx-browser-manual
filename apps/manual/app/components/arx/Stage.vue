@@ -123,6 +123,8 @@ const context: SceneContext = {
   point,
   rect,
   async move(target, options) {
+    // Something the scene has just added is in the window after Vue's next update.
+    if (!Array.isArray(target)) await nextTick()
     const [x, y] = point(target)
     const [dx, dy] = options?.offset ?? [0, 0]
     await glide([x + dx, y + dy], options?.ms)
@@ -167,6 +169,11 @@ const context: SceneContext = {
     effect('grab')
     showLabel('Drag', true)
     await wait(260)
+    // Points to pass on the way, resting at each, still holding the item.
+    for (const stop of options.via ?? []) {
+      await glide(point(stop.to), stop.ms, options.onMove)
+      await wait(stop.hold ?? 0)
+    }
     const [x, y] = point(to)
     await glide([x, y], undefined, options.onMove)
     await wait(options.hold ?? 250)
@@ -271,7 +278,7 @@ const effectsOnStage = computed(() => pointer.effects.map((item) => {
 
 function reset() {
   Object.assign(world, fresh())
-  Object.assign(pointer, { x: 760, y: 430, pressed: false, pulse: null, tag: null, effects: [] })
+  Object.assign(pointer, { x: 760, y: 430, pressed: false, pulse: null, tag: null, effects: [], fingers: null })
   Object.assign(camera, { scale: 1, x: WINDOW.width / 2, y: WINDOW.height / 2 })
   settleCamera()
 }
@@ -317,12 +324,14 @@ onBeforeUnmount(() => {
     <div class="frame" :style="{ width: `${WINDOW.width}px`, height: `${WINDOW.height}px`, transform: `translate(-50%, -50%) scale(${scale})` }">
       <div class="camera" :style="{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.s})` }">
         <ArxWindow ref="windowElement" :world="world" />
+        <ArxScreen v-if="world.menuBar || world.helpTag" :world="world" />
       </div>
     </div>
     <!-- The pointer, its effects and its label are drawn above the camera at one fixed
          size on screen, placed where the window draws the pointer's point. -->
     <div class="pointer-layer">
       <ArxEffects :effects="effectsOnStage" />
+      <ArxFingers v-if="pointer.fingers" :x="pointerOnStage.x" :y="pointerOnStage.y" :fingers="pointer.fingers" :unit="scale * view.s" />
       <ArxCursor :x="pointerOnStage.x" :y="pointerOnStage.y" :pressed="pointer.pressed" :pulse="pointer.pulse" />
       <Transition name="tag">
         <span v-if="pointer.tag" :key="pointer.tag.id" class="tag" :style="{ left: `${pointerOnStage.x}px`, top: `${pointerOnStage.y}px` }">{{ pointer.tag.text }}</span>

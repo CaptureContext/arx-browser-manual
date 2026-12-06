@@ -44,6 +44,14 @@ export type ArxPage =
   | { kind: 'unlock', name: string, typed: number }
   /** A page that asks for a permission from a button. */
   | { kind: 'ask', site: string }
+  /** A shop's product behind its "verify you're human" check; `size` is the one chosen, `added` once it's in the cart. */
+  | { kind: 'product', shop: string, name: string, price: string, check: 'waiting' | 'checking' | 'passed', sizes: string[], size?: string, added?: boolean }
+  /** A mail site with a reply written and ready to send; `sent` once Send was pressed. */
+  | { kind: 'mail', to: string, subject: string, body: string, sent: boolean,
+    /** Replies sent earlier in the thread, above the one being written. */
+    replies?: string[] }
+  /** A 3D model site that asks you to sign in; `choosing` once Sign in with Google was pressed. */
+  | { kind: 'studio', scroll?: number, choosing?: boolean }
   | { kind: 'blank' }
 
 export interface ArxTab {
@@ -157,6 +165,57 @@ export interface ArxChatMessage {
 export interface ArxAgentPresence {
   client: string
   state?: 'controlling' | 'recording' | 'stopped'
+  /** The tab it's on, where windows show different tabs: only that tab's window shows it. */
+  tab?: string
+}
+
+/** A tab an assistant works in, as the Agents list shows it. */
+export interface ArxAgentTab {
+  id: string
+  /** In the assistant's background space, in no window, rather than in one of your spaces. */
+  background: boolean
+  /** The assistant is acting on it now: its dot is the accent. */
+  driven?: boolean
+  /** A request about it waits for your answer: a raised hand takes the dot's place. */
+  needsYou?: boolean
+}
+
+/** The Agents pill at the sidebar's foot, beside +, and the list it opens: each assistant
+    with background tabs or acting on yours. */
+export interface ArxAgents {
+  clients: { name: string, tabs: ArxAgentTab[] }[]
+  /** The list is open over the pill. */
+  open?: boolean
+  /** The background tab whose live picture shows; `previewLoading` until the first one arrives. */
+  preview?: string | null
+  previewLoading?: boolean
+}
+
+/** A refusal's note: what Arx didn't let an assistant do, in its chat for Arx's own assistant
+    and at the top of the page for another, with the answers it offers. */
+export interface ArxDenial {
+  client: string
+  /** What refused it, in Settings' words: "Not in the Read only preset of Work: Interact with pages". */
+  detail: string
+  /** The site Allow on names, such as www.tripo3d.ai; without it only Allow once is offered. */
+  site?: string
+  /** Missing access is what refused it, so Allow once and Allow on the site are offered; on unless false. */
+  canAllow?: boolean
+}
+
+/** A row of a client's Permitted context: a profile, its Favorites, a space or a tab. */
+export interface ArxContextRow {
+  label: string
+  /** How deep it sits: 0 for a profile, 1 for its Favorites and spaces, 2 for a tab. */
+  level: number
+  /** Its arrow, when it has rows under it. */
+  arrow?: 'open' | 'closed'
+  /** Its checkbox; Favorites have a star instead and no grant of their own. */
+  check?: boolean
+  /** Covered by its profile's grant, so its own checkbox is off limits. */
+  dim?: boolean
+  /** The count at the trailing edge: "1 space", "All 6 tabs, included". */
+  note?: string
 }
 
 /** The approval card at the page's foot: a change an assistant asks to make in the browser. */
@@ -257,6 +316,8 @@ export interface ArxWorld {
     recents?: string[]
     /** The provider the plan note names; Claude when missing. */
     provider?: string
+    /** A tool Arx refused the assistant: its note under the conversation, with the answers. */
+    denial?: ArxDenial | null
   } | null
   /** What an assistant connected to Arx shows over the page: its pill while it acts, its
       approval card, a sign-in handed to you, and Needs You. */
@@ -265,8 +326,21 @@ export interface ArxWorld {
     approval?: ArxApproval | null
     signIn?: ArxSignInHandoff | null
     needsYou?: ArxNeedsYou | null
+    /** A refusal's note at the top of the page, in the pill's place, for an assistant other than Arx's own. */
+    denial?: ArxDenial | null
   } | null
-  peek: { tab: string, origin: [number, number], open: boolean } | null
+  /** The sidebar's Agents pill and its list, while an assistant has background tabs or acts on yours. */
+  agents?: ArxAgents | null
+  /** What a tab's sidebar row shows of an assistant: it's acting on the tab, a request about
+      the tab waits for your answer (a raised hand), or it opened the tab and nothing acts on it. */
+  tabAgents?: Record<string, 'acting' | 'needsYou' | 'opened'>
+  /** A Peek over the page. `pinch` is the fingers' scale while a pinch has the card or its spring
+      settles it: above 1 apart, below 1 together, missing at rest. `parked`: the window shows
+      another space, so the card isn't drawn, and comes back at once. */
+  peek: { tab: string, origin: [number, number], open: boolean, pinch?: number, parked?: boolean } | null
+  /** The page area moving between two spaces in a style of Settings → Space transition:
+      `progress` of the way from the page of `from` to the page of `to`; missing at rest. */
+  spaceMove?: { style: 'scroll' | 'lightweight' | 'magnetic', from: number, to: number, progress: number } | null
   /** Two panes side by side, or stacked; `ratio` is the first pane's share. */
   split: { panes: [string, string], focused: 0 | 1, ratio: number, vertical: boolean } | null
   /** The page's zoom, and the level badge Arx shows for a moment after a change. */
@@ -316,6 +390,9 @@ export interface ArxWorld {
   overlays: ArxOverlay[]
   /** Hides the Arx window, for scenes that start in another app. */
   windowHidden: boolean
+  /** The window is on a desktop that shows around it, with the camera zoomed out below 1: what
+      floats over it (Little Arx, a tab dragged out) can reach past its edges. */
+  desktop?: boolean
   /** The label at the page's bottom corner that says where a link goes. */
   linkStatus: { verb?: string, address: string, action?: string, side: 'left' | 'right' } | null
   /** The address bar's second line, such as Translation Available. */
@@ -345,6 +422,40 @@ export interface ArxWorld {
     ink: 'light' | 'dark' | null
     accent: { global: string | null, profiles: Record<string, string>, spaces: Record<string, string> }
   }
+  /** The sidebar footer's Update pill, while an update to Arx waits; drawn hovered or pressed. */
+  update?: { hovered?: boolean, pressed?: boolean } | null
+  /** Sparkle's window for the update it found, in front of the Arx window. */
+  updateAlert?: ArxUpdateAlert | null
+  /** macOS's menu bar along the top of the screen, above the window: the Arx menu's items, and whether it's open. */
+  menuBar?: { items: ArxMenuItem[], open: boolean, highlighted?: number } | null
+  /** A help tag, macOS's tooltip: its top-left corner on the screen, in window points. */
+  helpTag?: { x: number, y: number, text: string } | null
+  /** An extension's popup in a small window of its own, above the Arx window. */
+  extensionPopup?: ArxExtensionPopup | null
+}
+
+/** Sparkle's update window: the version found, the one installed, and the release notes the feed carries. */
+export interface ArxUpdateAlert {
+  version: string
+  installed: string
+  notes: { lead: string, sections: { title: string, items: { name: string, text: string }[] }[] }
+}
+
+/** An extension's popup window: its top-left corner and its page's size, in window points. */
+export interface ArxExtensionPopup {
+  name: string
+  color: string
+  x: number
+  y: number
+  w: number
+  h: number
+  /** Whether it has the keyboard: its page's field shows the caret. */
+  key: boolean
+  /** The extension's own page: a translator's field, a locked password manager, or its logins. */
+  page:
+    | { kind: 'translate', text: string }
+    | { kind: 'locked' }
+    | { kind: 'vault', logins: { site: string, user: string, color: string }[], selected: number, copied: boolean }
 }
 
 /** A row of the Library's Downloads: a ring of its progress round its icon while it runs. */
@@ -392,6 +503,16 @@ export interface ArxFormRow {
   mono?: boolean
   slider?: number
   swatches?: { color: string, on?: boolean }[]
+  /** A segmented picker, as Settings draws a choice of two or three: its options and the one that's on. */
+  segments?: { options: string[], on: number }
+  /** A status dot where a row's symbol goes: connected, paused, or neither. */
+  dot?: 'green' | 'orange' | 'gray'
+  /** One of a long list's rows, as a client's access classes are: 34 high, with a small switch. */
+  compact?: boolean
+  /** It opens a page, so its chevron shows after its `value` too: Clients, 2 clients. */
+  drill?: boolean
+  /** A green check before its button, as an agent app that already has Arx shows. */
+  done?: boolean
 }
 
 export interface ArxFormSection {
@@ -400,6 +521,8 @@ export interface ArxFormSection {
   editor?: ArxThemeEditor
   action?: string
   rows: ArxFormRow[]
+  /** A client's Permitted context, under the section's rows on the same card. */
+  tree?: ArxContextRow[]
   footer?: string
 }
 
@@ -499,10 +622,19 @@ export type ArxOverlay =
   | { kind: 'finder', x: number, y: number, w: number, h: number, files: { name: string, kind: 'image' | 'csv' | 'pdf' }[], lifted?: string }
   | { kind: 'panel', title: string, items: string[], selected: number, action: string }
   | { kind: 'touchid', reason: string }
-  | { kind: 'little', x: number, y: number, w: number, h: number, tab: string, space?: string, profile?: string, /** Keep Window on Top; on unless set to false. */ floats?: boolean }
+  | { kind: 'little', x: number, y: number, w: number, h: number, tab: string, space?: string, profile?: string, /** Keep Window on Top; on unless set to false. */ floats?: boolean, /** Lit while a tab dragged over it would move into it on drop. */ dropTarget?: boolean, /** It takes the place of something already there (its own bar, a torn-off tab's window), so it doesn't open like a new window. */ inPlace?: boolean }
+  /** A tab dragged out of Arx's windows: the small window under the pointer at `x`, `y`. It's `w` by `h` while it
+      follows, folded away while `shown` is false, and grows into `frame` (x, y, width, height) once dropped. */
+  | { kind: 'tearoff', tab: string, x: number, y: number, w: number, h: number, shown: boolean, frame?: [number, number, number, number] }
+  /** Little Arx's bar before it shows a page, its top-left corner at `x`, `y`; `profile` is the picker at its bottom-left corner. */
+  | { kind: 'launcher', x: number, y: number, bar: NonNullable<ArxWorld['commandBar']>, profile?: string }
   | { kind: 'pip', x: number, y: number, w: number, h: number, title: string }
   | { kind: 'banner', text: string, action: string }
   | { kind: 'onboarding', step: 'welcome' | 'browsers' | 'review' | 'done', selected?: string, title?: string }
+  /** Another Arx window of the same browser, for scenes with two side by side: `w` by `h`
+      points drawn at `scale`, on the tab and space it names (the world's when missing).
+      `inactive` is a window that isn't the key one: its window buttons are gray. */
+  | { kind: 'window', id: string, x: number, y: number, w: number, h: number, scale?: number, selected?: string, space?: number, inactive?: boolean }
 
 export interface ArxArchived {
   id: string
@@ -514,8 +646,6 @@ export interface ArxSiteMenu {
   blocking?: boolean
   /** The profile's extensions as tiles; the demo three when missing. */
   extensions?: { name: string, color: string, dot?: boolean }[]
-  /** An extension's own popup, under its tile. */
-  popup?: { name: string, color: string }
   host: string
   /** Each permission's pop-up shows the value the site gets, such as Ask; `set` when it's the site's own. */
   permissions: { label: string, icon: string, value: string, set?: boolean }[]
@@ -706,6 +836,7 @@ export function demoWorld(): ArxWorld {
     commandBar: null,
     chat: null,
     peek: null,
+    spaceMove: null,
     split: null,
     pageZoom: 1,
     zoomBadge: null,
