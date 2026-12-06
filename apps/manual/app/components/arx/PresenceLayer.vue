@@ -12,6 +12,9 @@ defineProps<{ agent: NonNullable<ArxWorld['agent']> }>()
     <Transition name="pill">
       <ArxPresencePill v-if="agent.presence" :presence="agent.presence" class="agent-layer__pill" />
     </Transition>
+    <Transition name="pill">
+      <ArxPresenceDenial v-if="agent.denial" :denial="agent.denial" class="agent-layer__pill" />
+    </Transition>
     <TransitionGroup name="card" tag="div" class="agent-layer__foot">
       <ArxApprovalSignIn v-if="agent.signIn" key="sign-in" :handoff="agent.signIn" />
       <ArxApprovalCard v-if="agent.approval" key="approval" :approval="agent.approval" />

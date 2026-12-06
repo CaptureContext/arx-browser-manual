@@ -127,6 +127,7 @@ const trailing = computed(() => {
           <span>Thinking…</span>
         </p>
       </div>
+      <ArxChatDenialNote v-if="chat.denial" :denial="chat.denial" />
       <p v-if="!chat.kept" class="chat__note">This chat disappears 20 minutes after its last message, or when Arx quits. Pin it to keep it.</p>
     </div>
 

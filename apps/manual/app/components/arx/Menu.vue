@@ -47,6 +47,8 @@ const subTop = computed(() => props.menu.items
   --menu-selection: rgb(0 100 225);
   --menu-red: rgb(255 56 60);
   position: absolute;
+  /* Over everything in the window, an assistant's card at the page's foot included. */
+  z-index: 6;
   display: flex;
   align-items: flex-start;
   animation: menu-in .12s ease-out;
