@@ -9,16 +9,16 @@ defineProps<{ devtools: NonNullable<ArxWorld['devtools']> }>()
 <template>
   <section class="devtools" data-arx="devtools">
     <header class="devtools__bar">
-      <Icon name="raycast:bulls-eye" :class="{ 'is-on': !devtools.picked && devtools.panel === 'Elements' }" />
+      <ArxSymbol name="cursorarrow.rays" :class="{ 'is-on': !devtools.picked && devtools.panel === 'Elements' }" />
       <span v-for="panel in ['Elements', 'Console', 'Sources', 'Network']" :key="panel" :class="{ 'is-on': devtools.panel === panel }">{{ panel }}</span>
       <i />
-      <Icon name="raycast:cog" />
-      <Icon name="raycast:ellipsis-vertical" data-arx="devtools:more" />
-      <Icon name="raycast:xmark" />
+      <ArxSymbol name="gearshape" />
+      <ArxSymbol name="ellipsis" class="is-vertical" data-arx="devtools:more" />
+      <ArxSymbol name="xmark" />
     </header>
     <div v-if="devtools.panel === 'Console'" class="devtools__console">
       <p><span class="is-dim">localhost:3000</span>Trailhead dev build ready</p>
-      <p class="is-error"><Icon name="raycast:xmark" />GET http://localhost:3000/favicon.ico 404 (Not Found)</p>
+      <p class="is-error"><ArxSymbol name="xmark.circle.fill" />GET http://localhost:3000/favicon.ico 404 (Not Found)</p>
       <p class="devtools__prompt">›<i /></p>
     </div>
     <div v-else class="devtools__elements">
@@ -61,7 +61,7 @@ defineProps<{ devtools: NonNullable<ArxWorld['devtools']> }>()
   border-left: 1px solid #d0d7de;
   background: #fff;
   color: #1f1f1f;
-  font: 12px/1.6 -apple-system, system-ui, sans-serif;
+  font: 12px/1.6 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   animation: dock .35s cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -77,7 +77,12 @@ defineProps<{ devtools: NonNullable<ArxWorld['devtools']> }>()
 }
 
 .devtools__bar :deep(svg) {
-  width: 13px;
+  flex: none;
+  font-size: 12px;
+}
+
+.devtools__bar :deep(svg.is-vertical) {
+  rotate: 90deg;
 }
 
 .devtools__bar .is-on {
@@ -171,7 +176,8 @@ defineProps<{ devtools: NonNullable<ArxWorld['devtools']> }>()
 }
 
 .devtools__console .is-error :deep(svg) {
-  width: 11px;
+  flex: none;
+  font-size: 11px;
 }
 
 .devtools__prompt {
