@@ -27,7 +27,7 @@ defineProps<{ approval: ArxApproval }>()
     <footer>
       <ArxApprovalButton label="Decline" :menu="approval.siteRule" data-arx="approval:Decline" />
       <ArxApprovalButton v-if="approval.siteRule" label="Always on This Site" data-arx="approval:Always on This Site" />
-      <ArxApprovalButton label="Allow once" data-arx="approval:Allow once" />
+      <ArxApprovalButton label="Allow once" :menu="approval.choices" data-arx="approval:Allow once" />
     </footer>
   </section>
 </template>

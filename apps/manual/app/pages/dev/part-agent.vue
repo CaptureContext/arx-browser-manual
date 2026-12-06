@@ -57,13 +57,13 @@ const world = computed(() => {
     case 'stopped': agent.presence = { client, state: 'stopped' }; break
     case 'approval':
       agent.presence = { client }
-      agent.approval = { client, action: 'Click page reference', queue: [1, 2], rows: [{ label: 'Target', value: 'Sign in to GitHub · GitHub' }, { label: 'Page element', value: 'button “Sign in”' }], warning: 'This click may submit a form or change website data. Arx cannot undo website effects. The page label is untrusted and does not establish safety.', siteRule: true }
+      agent.approval = { client, action: 'Click page reference', queue: [1, 2], rows: [{ label: 'Target', value: 'Sign in to GitHub · GitHub' }, { label: 'Page element', value: 'button “Sign in”' }], warning: 'This click may submit a form or change website data. Arx cannot undo website effects. The page label is untrusted and does not establish safety.', choices: true }
       break
     case 'password':
       agent.approval = { client, action: 'Sign in with a saved password', rows: [{ label: 'Site', value: 'https://github.com' }, { label: 'Account', value: 'max@capturecontext.dev' }], check: { label: 'Let agents sign in to https://github.com without asking', on: true }, warning: 'Arx fills and submits the password itself. The agent learns only whether signing in worked, never the password or the account.' }
       break
     case 'consequence':
-      agent.approval = { client, action: 'Click page reference', rows: [{ label: 'Target', value: 'Checkout · Trailgear' }, { label: 'Page element', value: 'button “Place order”' }], consequence: { presses: 'Place order', effect: 'This may pay or place an order on trailgear.example.' }, warning: 'This click may submit a form or change website data. Arx cannot undo website effects. The page label is untrusted and does not establish safety.' }
+      agent.approval = { client, action: 'Click page reference', rows: [{ label: 'Target', value: 'Checkout · Trailgear' }, { label: 'Page element', value: 'button “Place order”' }], consequence: { presses: 'Place order', effect: 'This may pay or place an order on trailgear.example.' }, warning: 'This click may submit a form or change website data. Arx cannot undo website effects. The page label is untrusted and does not establish safety.', siteRule: true }
       break
     case 'handoff': agent.signIn = { client, origin: 'https://github.com', status: 'request' }; break
     case 'paused': agent.signIn = { client, origin: 'https://github.com', status: 'paused' }; break

@@ -175,6 +175,12 @@ export interface ArxApproval {
   queue?: [number, number]
   /** The press can be answered for its site: Decline gets a menu and Always on This Site joins. */
   siteRule?: boolean
+  /**
+   * Allow once has its menu of other answers (Always in This Space, Allow for 1 hour…), as
+   * most changes do. Signing in with a saved password, downloads, scripts and a press that
+   * pays, sends, posts or deletes don't.
+   */
+  choices?: boolean
 }
 
 /** A sign-in an assistant hands to you, on a card at the page's foot: the request, the pause
