@@ -86,6 +86,8 @@ export interface ArxMenuItem {
   separator?: boolean
   disabled?: boolean
   bold?: boolean
+  /** A section's title over the items after it: small, and never highlighted. */
+  header?: boolean
 }
 
 export interface ArxMenu {
@@ -146,6 +148,58 @@ export interface ArxChatMessage {
   role: 'user' | 'assistant'
   text: string
   attachments?: ArxAttachment[]
+  /** The chip over an answer that says what the assistant did in the browser, in Arx's words:
+      "Using page snapshot", "Used: page snapshot and find text", "click didn't work". */
+  tools?: { label: string, failed?: boolean }
+}
+
+/** The pill at the top of a page an assistant is acting on, with Stop (Resume once stopped). */
+export interface ArxAgentPresence {
+  client: string
+  state?: 'controlling' | 'recording' | 'stopped'
+}
+
+/** The approval card at the page's foot: a change an assistant asks to make in the browser. */
+export interface ArxApproval {
+  client: string
+  /** What it asks to do, as Arx names it: "Click page reference", "Sign in with a saved password". */
+  action: string
+  rows?: { label: string, value: string }[]
+  /** A checkbox under the rows, such as "Let agents sign in to … without asking". */
+  check?: { label: string, on: boolean }
+  /** A press that pays, sends, posts or deletes: what it presses and what that may do, in red. */
+  consequence?: { presses?: string, effect: string }
+  /** Arx's note on the change, last before the buttons. */
+  warning?: string
+  /** Its place among the requests waiting: [1, 3] reads "1 of 3". */
+  queue?: [number, number]
+  /** The press can be answered for its site: Decline gets a menu and Always on This Site joins. */
+  siteRule?: boolean
+}
+
+/** A sign-in an assistant hands to you, on a card at the page's foot: the request, the pause
+    while you sign in, then the privacy lock you end yourself. */
+export interface ArxSignInHandoff {
+  client: string
+  /** The exact origin it asked for, with its scheme. */
+  origin: string
+  status: 'request' | 'paused' | 'confirmed'
+  /** Once confirmed: the assistants that keep their access when the lock ends. */
+  keep?: { name: string, on: boolean }[]
+}
+
+/** Needs You: an assistant's handoff or question on a card at the page's foot. */
+export interface ArxNeedsYou {
+  client: string
+  kind: 'handoff' | 'ask'
+  text: string
+  detail?: string
+  /** A handoff on the assistant's own tab offers Take Over; an optional one offers Skip. */
+  takeOver?: boolean
+  optional?: boolean
+  /** A question's answers to choose from, and what's typed into Your answer. */
+  options?: string[]
+  answer?: string
 }
 
 export interface ArxAttachment {
@@ -171,8 +225,9 @@ export interface ArxWorld {
     rows: ArxCommandRow[]
     highlighted: number
     agent: boolean
-    /** A site search or bang in progress, shown as a chip before the text. */
-    chip?: { label: string, icon: ArxIcon }
+    /** A site search in progress: the site's icon takes the field's, and the placeholder
+        names the shortcut's `keyword` (Search !w). */
+    chip?: { label: string, icon: ArxIcon, keyword?: string }
     /** Actions ⌘K in the corner, and the highlighted result's actions once it's open. */
     actions?: { open: boolean, query: string, items: ArxCommandAction[], highlighted: number }
   } | null
@@ -188,6 +243,22 @@ export interface ArxWorld {
     attachments?: ArxAttachment[]
     dropping?: boolean
     draft?: string
+    /** A turn is under way: send is Stop, and "Thinking…" stays under the answer as it's written. */
+    running?: boolean
+    /** A kept (pinned) chat has no note that it disappears. */
+    kept?: boolean
+    /** A new chat's Recent Chats, under its suggestions. */
+    recents?: string[]
+    /** The provider the plan note names; Claude when missing. */
+    provider?: string
+  } | null
+  /** What an assistant connected to Arx shows over the page: its pill while it acts, its
+      approval card, a sign-in handed to you, and Needs You. */
+  agent?: {
+    presence?: ArxAgentPresence | null
+    approval?: ArxApproval | null
+    signIn?: ArxSignInHandoff | null
+    needsYou?: ArxNeedsYou | null
   } | null
   peek: { tab: string, origin: [number, number], open: boolean } | null
   /** Two panes side by side, or stacked; `ratio` is the first pane's share. */
@@ -409,6 +480,12 @@ export type ArxOverlay =
       at?: [number, number]
       width?: number
       dim?: boolean
+      /**
+       * An Arx sheet when missing. `popup` is a page pop-up at the foot of the page: the
+       * icon, the title, the subtitle and the note, then the buttons. `system` is macOS's
+       * own alert or panel.
+       */
+      style?: 'popup' | 'system'
     }
   | { kind: 'terminal', x: number, y: number, w: number, h: number, lines: string[], typing: string }
   | { kind: 'messages', x: number, y: number, w: number, h: number }
@@ -466,7 +543,7 @@ export interface ArxSettings {
   appLinks?: ArxAppLinks
   /** The pane on show: a profile's page, or Links, Passwords, MCP, Developer. */
   pane: 'profile' | 'links' | 'passwords' | 'agents' | 'developer' | 'custom' | 'applinks'
-  /** How far the profile pane is scrolled, in points; 230 puts Downloads at the top. */
+  /** How far the profile pane is scrolled, in points; 717 puts Downloads at the top. */
   scroll: number
   downloadsFolder: string
   askWhereToSave: boolean
@@ -477,6 +554,8 @@ export interface ArxSettings {
   tester: { text: string, result: string, destination?: string }
   passwords: { site: string, user: string, shown: boolean }[]
   passwordQuery: string
+  /** The line under the saved passwords, such as the note that one was copied. */
+  passwordNotice?: string
   agents: { name: string, detail: string }[]
   sheet: null | 'site' | 'clear'
   addSite: { text: string } | null
@@ -688,7 +767,7 @@ export function openTab(world: ArxWorld, id: string) {
 export function demoSettings(): ArxSettings {
   return {
     pane: 'profile',
-    scroll: 230,
+    scroll: 717,
     downloadsFolder: 'Downloads',
     askWhereToSave: false,
     fullUrl: false,
@@ -757,9 +836,9 @@ export function withPreviews(world: ArxWorld) {
   world.tabs['w-gmail']!.preview = {
     kind: 'mail',
     items: [
-      { title: 'Design review moved to 3 pm', detail: 'Anna Petrova', time: '10:42' },
-      { title: 'Your invoice for November', detail: 'Vercel', time: '9:15' },
-      { title: 'Re: Arx beta feedback', detail: 'Jonas Weber', time: 'Yesterday' },
+      { title: 'Design review moved to 3 pm', detail: 'Anna Petrova', time: '7 minutes ago' },
+      { title: 'Your invoice for November', detail: 'Vercel', time: '2 hours ago' },
+      { title: 'Re: Arx beta feedback', detail: 'Jonas Weber', time: 'yesterday' },
     ],
   }
   world.tabs['w-linear']!.preview = {

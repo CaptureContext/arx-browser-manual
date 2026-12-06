@@ -11,7 +11,7 @@ const space = computed(() => props.world.spaces[Math.round(props.world.space)]!)
 const selected = computed(() => selectedIn(props.world, space.value))
 // With the sidebar hidden the page fills the window: no inset, border or shadow.
 const bleed = computed(() => props.world.sidebarHidden && !props.world.library)
-const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 0 : 286)
+const left = computed(() => props.world.library ? 416 : props.world.sidebarHidden ? 0 : 286)
 const right = computed(() => props.world.chat ? props.world.chat.width + 8 : bleed.value ? 0 : 8)
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
@@ -57,8 +57,6 @@ const speaker = speakerIcon
 const hiddenSymbols: Record<string, string> = { Sidebar: 'sidebar.right', Header: 'rectangle.topthird.inset.filled', Banner: 'rectangle.topthird.inset.filled', Footer: 'rectangle.bottomthird.inset.filled', Link: 'link', Button: 'button.horizontal', Image: 'photo', Video: 'play.rectangle', Audio: 'waveform', Frame: 'rectangle.on.rectangle', List: 'list.bullet', Navigation: 'menubar.rectangle', Form: 'character.cursor.ibeam', Dialog: 'macwindow' }
 const hiddenSymbol = (detail: string) => hiddenSymbols[detail.split(' ')[0]!] ?? 'square.dashed'
 
-// The hover card sits beside its row.
-const cardTop = ref(0)
 const box = ([x, y, w, h]: [number, number, number, number]) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
 const captureMenu = [
   { label: 'Copy', icon: 'doc.on.doc', shortcut: '⌘C' },
@@ -67,17 +65,6 @@ const captureMenu = [
   { label: 'Send to Chat', icon: 'bubble.left.and.text.bubble.right' },
   { label: 'Retake', icon: 'arrow.counterclockwise' },
 ]
-watch(() => props.world.card, async (card) => {
-  if (!card || !root.value) return
-  await nextTick()
-  const row = root.value.querySelector<HTMLElement>(`[data-arx="${card.kind}:${card.id}"]`)
-    ?? root.value.querySelector<HTMLElement>(`[data-arx="fav:${card.id}"]`)
-  if (!row) return
-  const frame = root.value.getBoundingClientRect()
-  const ratio = frame.width / 1280
-  const top = (row.getBoundingClientRect().top - frame.top) / ratio
-  cardTop.value = Math.min(Math.max(8, top - 20), 800 - 260)
-}, { deep: true })
 </script>
 
 <template>
@@ -204,10 +191,11 @@ watch(() => props.world.card, async (card) => {
           </div>
         </div>
       </Transition>
+      <ArxPresenceLayer v-if="world.agent" :agent="world.agent" style="inset: 8px 0" />
     </div>
 
     <Transition name="fade"><ArxChatPanel v-if="world.chat" :chat="world.chat" /></Transition>
-    <Transition name="fade"><ArxHoverCard v-if="world.card" :world="world" :card="world.card" :top="cardTop" /></Transition>
+    <Transition name="fade"><ArxHoverCard v-if="world.card" :world="world" :card="world.card" /></Transition>
     <div v-if="world.devtools?.highlight" class="inspect-highlight" :style="box(world.devtools.highlight)"><small>div.card</small></div>
     <template v-if="world.capture">
       <div class="capture-dim" />
@@ -272,7 +260,6 @@ watch(() => props.world.card, async (card) => {
   color: var(--arx-text);
   box-shadow: 0 0 0 .5px rgb(0 0 0 / .25), 0 22px 70px rgb(0 0 0 / .3);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 /* The window's material: the desktop, blurred, under the veil and the chrome's color (see
