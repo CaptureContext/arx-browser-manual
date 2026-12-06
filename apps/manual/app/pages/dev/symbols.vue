@@ -10,8 +10,8 @@ const route = useRoute()
 const theme = computed(() => route.query.theme === 'light' ? 'light' : 'dark')
 const size = computed(() => Number(route.query.size) || 32)
 const weight = computed(() => (route.query.weight as 'regular' | undefined) ?? 'regular')
-const only = computed(() => route.query.only === 'drawn')
-const names = computed(() => Object.entries(arxSymbols).filter(([, symbol]) => !only.value || 'drawn' in symbol).map(([name]) => name))
+const only = computed(() => route.query.only === 'arx')
+const names = computed(() => Object.keys(arxSymbols).filter(name => !only.value || name.startsWith('arx.')))
 </script>
 
 <template>

@@ -19,9 +19,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@iconify-json/f7": "^1.2.2",
     "@types/node": "^26.2.0",
-    "svg-path-bbox": "^2.1.0",
     "vue-tsc": "^3.3.10"
   }
 }

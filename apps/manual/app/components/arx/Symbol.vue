@@ -9,50 +9,38 @@
   `weight="semibold"` is `.font(.system(size: 13, weight: .semibold))`: the drawing takes
   the room the real symbol takes at that size. Color is the text color.
 
-  The drawings are look-alikes (see scripts/arx-symbols.mjs), listed in
-  scripts/arx-symbols/symbols.json. A name that isn't listed draws nothing and warns.
+  The outlines are the system's own, read from macOS by scripts/arx-symbols.swift for the
+  names in scripts/arx-symbols/symbols.json. A name that isn't listed draws nothing and
+  warns.
 */
 import { arxSymbols } from '~/utils/arxSymbols'
-import type { ArxSymbol, ArxSymbolName } from '~/utils/arxSymbols'
 
 const props = withDefaults(defineProps<{
-  name: ArxSymbolName | (string & {})
+  name: string
   weight?: 'light' | 'regular' | 'medium' | 'semibold' | 'bold'
 }>(), { weight: 'regular' })
 
-const symbol = computed<ArxSymbol | undefined>(() => (arxSymbols as Record<string, ArxSymbol>)[props.name])
+const shape = computed(() => {
+  const symbol = arxSymbols[props.name]
+  // Arx draws nothing lighter than regular; its own drawings have one weight.
+  return symbol && (symbol[props.weight === 'light' ? 'regular' : props.weight] ?? symbol.regular)
+})
 watchEffect(() => {
-  if (!symbol.value) console.warn(`[arx preview] no symbol "${props.name}": add it to scripts/arx-symbols/symbols.json`)
-})
-
-// The icon set's drawings are regular weight. A heavier one is the same outline with a
-// stroke as wide as the stems grow by, in em. Our own line drawings are in points at
-// 16 pt and take the stem itself.
-const growth = { light: 0, regular: 0, medium: .012, semibold: .025, bold: .04 }
-const stems = { light: .055, regular: .069, medium: .081, semibold: .094, bold: .109 }
-const stroke = computed(() => {
-  if (!symbol.value || symbol.value.drawn) return 0
-  const width = Number(symbol.value.box.split(' ')[2])
-  return growth[props.weight] * width / symbol.value.w
-})
-const style = computed(() => symbol.value && {
-  'width': `${symbol.value.w}em`,
-  'height': `${symbol.value.h}em`,
-  'strokeWidth': stroke.value || undefined,
-  '--arx-stem': symbol.value.drawn ? stems[props.weight] * 16 : undefined,
+  if (!shape.value) console.warn(`[arx preview] no symbol "${props.name}": add it to scripts/arx-symbols/symbols.json`)
 })
 </script>
 
 <template>
   <svg
-    v-if="symbol"
+    v-if="shape"
     class="arx-symbol"
-    :class="{ 'is-drawn': symbol.drawn }"
-    :viewBox="symbol.box"
-    :style="style"
+    :viewBox="shape.box"
+    :style="{ width: `${shape.w}em`, height: `${shape.h}em` }"
     aria-hidden="true"
-    v-html="symbol.body"
-  />
+  >
+    <path v-if="shape.d" :d="shape.d" />
+    <g v-else v-html="shape.body" />
+  </svg>
 </template>
 
 <style>
@@ -61,14 +49,5 @@ const style = computed(() => symbol.value && {
   flex: none;
   overflow: visible;
   fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 0;
-  stroke-linejoin: round;
-}
-
-/* Our own drawings carry their fills and strokes. */
-.arx-symbol.is-drawn {
-  fill: none;
-  stroke: none;
 }
 </style>

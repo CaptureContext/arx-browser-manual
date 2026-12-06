@@ -13,7 +13,7 @@
     "build": "pnpm generate",
     "typecheck": "pnpm --filter @capturecontext/arx-manual typecheck",
     "recordings": "node scripts/list-recordings.mjs",
-    "symbols": "node scripts/arx-symbols.mjs"
+    "symbols": "swift scripts/arx-symbols.swift"
   },
   "devDependencies": {
     "railway": "^3.17.0"
