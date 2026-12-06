@@ -11,7 +11,7 @@ export default defineArxScene({
     await click('link:download')
     world.downloading = { level: .08, done: false }
     await wait(300)
-    zoom([170, 740], 2.4)
+    zoom([220, 690], 1.8)
     await move('library')
     for (const level of [.2, .32, .41]) {
       world.downloading.level = level
