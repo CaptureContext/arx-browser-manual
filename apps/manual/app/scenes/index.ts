@@ -8,7 +8,15 @@ import assistant_sign_in from './assistant-sign-in'
 import saved_password_sign_in from './saved-password-sign-in'
 import connect from './connect'
 import grants from './grants'
+import access_refused from './access-refused'
+import approval_rules from './approval-rules'
+import site_press_rules from './site-press-rules'
+import agents_list from './agents-list'
+import needs_you from './needs-you'
+import approval_windows from './approval-windows'
 import little_arx from './little-arx'
+import little_arx_bar from './little-arx-bar'
+import tab_tear_off from './tab-tear-off'
 import favorite_previews from './favorite-previews'
 import downloads from './downloads'
 import downloadProgress from './download-progress'
@@ -35,10 +43,12 @@ import chat_panel from './chat-panel'
 import site_settings from './site-settings'
 import clear_browsing_data from './clear-browsing-data'
 import spaces from './spaces'
+import space_transitions from './space-transitions'
 import hover_cards from './hover-cards'
 import command_bar from './command-bar'
 import chat_start from './chat-start'
 import peek from './peek'
+import peek_pinch from './peek-pinch'
 import keyboard_shortcuts from './keyboard-shortcuts'
 import local_tabs from './local-tabs'
 import clean_link from './clean-link'
@@ -75,6 +85,9 @@ import reading_mode from './reading-mode'
 import app_link_handler from './app-link-handler'
 import app_link_prompt from './app-link-prompt'
 import extension_window from './extension-window'
+import extension_popup from './extension-popup'
+import extension_launcher_popup from './extension-launcher-popup'
+import update_button from './update-button'
 import extension_assistant_install from './extension-assistant-install'
 import extension_update from './extension-update'
 import extension_update_review from './extension-update-review'
@@ -86,7 +99,15 @@ export const scenes: Record<string, ArxScene> = {
   'saved-password-sign-in': saved_password_sign_in,
   'connect': connect,
   'grants': grants,
+  'access-refused': access_refused,
+  'approval-rules': approval_rules,
+  'site-press-rules': site_press_rules,
+  'agents-list': agents_list,
+  'needs-you': needs_you,
+  'approval-windows': approval_windows,
   'little-arx': little_arx,
+  'little-arx-bar': little_arx_bar,
+  'tab-tear-off': tab_tear_off,
   'favorite-previews': favorite_previews,
   'downloads': downloads,
   'download-progress': downloadProgress,
@@ -113,10 +134,12 @@ export const scenes: Record<string, ArxScene> = {
   'site-settings': site_settings,
   'clear-browsing-data': clear_browsing_data,
   'spaces': spaces,
+  'space-transitions': space_transitions,
   'hover-cards': hover_cards,
   'command-bar': command_bar,
   'chat-start': chat_start,
   'peek': peek,
+  'peek-pinch': peek_pinch,
   'keyboard-shortcuts': keyboard_shortcuts,
   'local-tabs': local_tabs,
   'clean-link': clean_link,
@@ -153,6 +176,9 @@ export const scenes: Record<string, ArxScene> = {
   'app-link-handler': app_link_handler,
   'app-link-prompt': app_link_prompt,
   'extension-window': extension_window,
+  'extension-popup': extension_popup,
+  'extension-launcher-popup': extension_launcher_popup,
+  'update-button': update_button,
   'extension-assistant-install': extension_assistant_install,
   'extension-update': extension_update,
   'extension-update-review': extension_update_review,
