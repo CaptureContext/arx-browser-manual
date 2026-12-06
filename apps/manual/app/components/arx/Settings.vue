@@ -107,15 +107,41 @@ const panes = [
 
       <template v-else-if="settings.pane === 'links'">
         <header><span><b>Links</b><small>Where links open</small></span></header>
-        <h3>Air Traffic Control<span class="button" data-arx="setting:new-route">New Route…</span></h3>
-        <div class="group">
-          <div v-for="route in settings.routes" :key="route.host" class="line is-new"><Icon name="raycast:globe-01" /><span class="line__text">{{ route.host }}<small>Opens in {{ route.space }}, {{ route.open }}</small></span><span class="switch is-on"><i /></span></div>
+        <!-- Air Traffic Control: each route is a card of its own, its URL and how it matches, then
+             Open in a window first and where in it; Otherwise last, then the tester. -->
+        <h3>Routes<span class="button" data-arx="setting:new-route"><Icon name="raycast:plus" />New Route</span></h3>
+        <div v-for="(route, index) in settings.routes" :key="index" class="group route" :data-arx="`route-card:${index}`">
+          <div class="route__line">
+            <Icon name="raycast:link" /><span>URL</span>
+            <span class="popup">{{ route.match }}<Icon name="raycast:chevron-up-down" /></span>
+            <span class="route__field" :class="{ 'is-focused': route.focused }" :data-arx="`route-pattern:${index}`">{{ route.pattern }}<i v-if="route.focused" /><em v-if="!route.pattern">github.com/capturecontext</em></span>
+            <span v-if="!route.focused" class="switch is-on"><i /></span>
+          </div>
+          <div class="route__line is-indented">
+            <Icon name="raycast:arrow-right" /><span>Open in</span>
+            <span class="route__pickers">
+              <span class="popup" :data-arx="`route-window:${index}`">{{ route.window }}<Icon name="raycast:chevron-up-down" /></span>
+              <span v-if="route.profile" class="popup" :data-arx="`route-profile:${index}`">{{ route.profile }}<Icon name="raycast:chevron-up-down" /></span>
+              <span class="popup" :data-arx="`route-space:${index}`">{{ route.space }}<Icon name="raycast:chevron-up-down" /></span>
+            </span>
+          </div>
+        </div>
+        <div class="group route">
+          <div class="route__line">
+            <Icon name="raycast:arrow-right" /><span>Otherwise</span>
+            <span class="route__pickers">
+              <span class="popup">Little Arx<Icon name="raycast:chevron-up-down" /></span>
+              <span class="popup">Most Recent Profile<Icon name="raycast:chevron-up-down" /></span>
+              <span class="popup">Most Recent Space<Icon name="raycast:chevron-up-down" /></span>
+            </span>
+          </div>
         </div>
         <h3>Test a link</h3>
         <div class="group">
-          <div class="line" data-arx="setting:tester"><span class="field-inline">{{ settings.tester.text || 'Paste a link…' }}</span></div>
-          <div v-if="settings.tester.result" class="line is-new"><Icon name="raycast:arrow-right" /><span class="line__text">{{ settings.tester.result }}</span></div>
+          <div class="line" data-arx="setting:tester"><span class="field-inline">{{ settings.tester.text || 'https://capturecontext.dev/post?key=value#section' }}</span></div>
+          <div v-if="settings.tester.result" class="line is-new"><Icon name="raycast:arrow-right" /><span class="line__text">{{ settings.tester.result }}<small>{{ settings.tester.destination }}</small></span></div>
         </div>
+        <p class="settings__intro">Shows where a link would open from the space in front, without opening it.</p>
       </template>
 
       <template v-else-if="settings.pane === 'passwords'">
@@ -484,7 +510,73 @@ h4 {
 }
 
 h3 .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
+}
+
+h3 .button :deep(svg) {
+  width: 11px;
+}
+
+/* A route's card: its URL line, then Open in, indented under it. */
+.group.route {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+}
+
+.route__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.route__line > :first-child {
+  width: 14px;
+  color: var(--arx-secondary);
+}
+
+.route__line.is-indented {
+  padding-left: 26px;
+}
+
+.route__field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--arx-text) 5%, transparent);
+  font-size: 12.5px;
+}
+
+.route__field.is-focused {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--arx-accent) 55%, transparent);
+}
+
+.route__field i {
+  width: 1.5px;
+  height: 14px;
+  margin-left: 1px;
+  background: var(--arx-accent);
+}
+
+.route__field em {
+  color: var(--arx-secondary);
+  font-style: normal;
+  opacity: .6;
+}
+
+.route__pickers {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .toggle {

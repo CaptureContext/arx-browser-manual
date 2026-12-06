@@ -10,7 +10,7 @@ const root = ref<HTMLElement>()
 const space = computed(() => props.world.spaces[Math.round(props.world.space)]!)
 const selected = computed(() => selectedIn(props.world, space.value))
 const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 8 : 286)
-const right = computed(() => props.world.chat ? props.world.chat.width + 16 : 8)
+const right = computed(() => props.world.chat ? props.world.chat.width + 8 : 8)
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
 // and clamped to the ends, placed so the selected row is level with the arrow.
@@ -242,7 +242,7 @@ watch(() => props.world.card, async (card) => {
     <ArxOverlays :world="world" :overlays="world.overlays" />
     <ArxMenu v-if="world.menu" :menu="world.menu" />
     <Transition name="fade">
-      <div v-if="world.toast" class="toast"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span></div>
+      <div v-if="world.toast" class="toast" :style="{ right: `${right + 8}px` }"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span><i v-else class="toast__share"><Icon name="raycast:upload" /></i></div>
     </Transition>
 
     <div v-if="world.drag && !world.tileDrag" class="ghost" :style="{ left: `${world.drag.x - 40}px`, top: `${world.drag.y - 17}px` }">
@@ -1114,19 +1114,44 @@ watch(() => props.world.card, async (card) => {
   width: 14px;
 }
 
+/* A toast at the window's top-right corner, on glass: what was copied, with Share or the
+   toast's own action. */
 .toast {
   position: absolute;
-  top: 54px;
-  right: 22px;
+  z-index: 4;
+  top: 16px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 8px 14px;
+  max-width: 300px;
+  min-height: 38px;
+  padding: 6px 6px 6px 14px;
   border-radius: 12px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 8px 24px rgb(0 0 0 / .14);
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
   color: var(--arx-text);
-  font-size: 13px;
+  font-size: 12.5px;
+  backdrop-filter: blur(36px) saturate(1.7);
+}
+
+.toast b {
+  font-weight: 600;
+}
+
+.toast__share {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--arx-glass);
+  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 1px 2px rgb(0 0 0 / .1);
+  color: var(--arx-secondary);
+}
+
+.toast__share :deep(svg) {
+  width: 13px;
 }
 
 .toast span {

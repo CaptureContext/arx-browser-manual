@@ -1,36 +1,36 @@
 import { demoSettings } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
-import { hide, show } from './helpers'
+import { hide, pick, show } from './helpers'
 
 export default defineArxScene({
-  caption: 'Add a route so meet.google.com opens in Little Arx in the most recent space, check it with the tester, then click a Meet link in Calendar.',
+  caption: 'Add a route so meet.google.com opens in Little Arx: choose the window first, then the profile and the space. Check it with the tester, then click a Meet link in Calendar.',
   setup(world) {
     world.settings = demoSettings()
     world.settings.pane = 'links'
   },
   async run(context) {
-    const { world, wait, click, type, move, zoom } = context
+    const { world, wait, click, type, key, move, zoom } = context
     const settings = world.settings!
     zoom([640, 300], 1.2)
     await wait(700)
     await click('setting:new-route')
-    const dialog = show(world, {
-      kind: 'dialog', id: 'route', dim: true, width: 420, title: 'New Route',
-      fields: [{ label: 'When a link goes to', value: '', focused: true }],
-      rows: [{ label: 'Open it in', popup: 'Most Recent Space' }, { label: 'Using', popup: 'Little Arx' }],
-      buttons: [{ label: 'Cancel' }, { label: 'Add Route', primary: true }],
-    })
+    settings.routes.push({ pattern: '', match: 'Domain', window: 'Main Window', space: 'Most Recent Space', focused: true })
+    const route = settings.routes.at(-1)!
     await wait(500)
-    await type('meet.google.com', (value) => { dialog.fields![0]!.value = value })
-    await wait(800)
-    await click('dialog:Add Route')
-    hide(world, 'route')
-    settings.routes.push({ host: 'meet.google.com', space: 'the most recent space', open: 'Little Arx' })
-    await wait(800)
+    await type('meet.google.com', (value) => { route.pattern = value })
+    await key('↩ Return')
+    route.focused = false
+    await wait(600)
+    await click('route-window:1')
+    await pick(context, [{ label: 'Main Window' }, { label: 'Little Arx' }], 'Little Arx')
+    route.window = 'Little Arx'
+    route.profile = 'Most Recent Profile'
+    await wait(900)
     await click('setting:tester')
     await type('https://meet.google.com/abc-defg-hij', (value) => { settings.tester.text = value }, { cps: 28 })
     await wait(400)
-    settings.tester.result = 'Little Arx, in the most recent space (meet.google.com)'
+    settings.tester.result = 'meet.google.com'
+    settings.tester.destination = 'Most Recent Space · Little Arx'
     await wait(1800)
     zoom(null)
     world.settings = null

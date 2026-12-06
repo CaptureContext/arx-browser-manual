@@ -45,7 +45,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
       <span v-if="address" class="address__actions">
         <Icon v-if="world.reader" name="raycast:blank-document" class="is-reading" data-arx="reader-button" />
         <Icon v-else-if="world.readerButton" name="raycast:blank-document" data-arx="reader-button" />
-        <Icon name="raycast:link" />
+        <Icon v-if="world.copiedUrl" name="raycast:check" class="is-copied" data-arx="copy-url" />
+        <Icon v-else name="raycast:link" data-arx="copy-url" />
         <Icon name="raycast:switch" data-arx="site-info" />
       </span>
     </div>
@@ -265,7 +266,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   font-weight: 500;
 }
 
-.address__actions .is-reading {
+.address__actions .is-reading,
+.address__actions .is-copied {
   color: var(--arx-accent);
 }
 

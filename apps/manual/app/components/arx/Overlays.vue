@@ -3,7 +3,7 @@ import type { ArxOverlay, ArxWorld } from '~/utils/arxModel'
 
 // Everything that floats over the Arx window: Arx's own dialogs and prompts, other
 // apps' windows (Terminal, Messages, Calendar, Finder), macOS panels and Touch ID,
-// Little Arx, picture in picture, onboarding and the download indicator. Targets are
+// Little Arx, picture in picture and onboarding. Targets are
 // `dialog:<button>`, `row:<label>`, `field:<label>`, `list:<title>`, `message-link`,
 // `meet-link`, `file:<name>`, `panel:<item>`, `panel:<action>`, `onboarding:<choice>`.
 defineProps<{ world: ArxWorld, overlays: ArxOverlay[] }>()
@@ -124,10 +124,19 @@ const browsers = [
 
       <!-- Little Arx -->
       <section v-else-if="item.kind === 'little'" class="app is-little" :style="box(item.x, item.y, item.w, item.h)" data-arx="little-arx">
+        <!-- The window's buttons, the pin (filled on a pill while Little Arx stays on top, slashed
+             as a regular window), the address with the profile in it, and Open in. -->
         <header class="little__bar">
           <span class="lights"><i /><i /><i /></span>
-          <span class="little__host"><em v-if="item.profile"><Icon name="raycast:person-circle" />{{ item.profile }}</em>{{ world.tabs[item.tab]!.url.split('/')[0] }}</span>
-          <span class="little__open" data-arx="little:open">Open in {{ item.space ?? 'Arx' }} <kbd>⌘O</kbd></span>
+          <span class="little__pin" :class="{ 'is-on': item.floats !== false }" data-arx="little:pin">
+            <i><Icon v-if="item.floats !== false" name="raycast:pin" /><Icon v-else name="raycast:pin-disabled" /></i>
+          </span>
+          <span class="little__address">
+            <em v-if="item.profile"><Icon name="raycast:person-circle" />{{ item.profile }}</em>
+            <span class="little__host">{{ world.tabs[item.tab]!.url.split('/')[0] }}</span>
+            <span class="little__actions"><Icon name="raycast:switch" /><Icon name="raycast:link" /></span>
+          </span>
+          <span class="little__open" data-arx="little:open">Open in {{ item.space ?? 'Arx' }} <kbd>⌘O</kbd><Icon name="raycast:chevron-down" /></span>
         </header>
         <div class="little__page"><ArxPage :tab="world.tabs[item.tab]!" /></div>
       </section>
@@ -263,10 +272,6 @@ const browsers = [
         <span class="devcap__more"><i>Plain Screenshot</i><i>Capture Area</i></span>
       </section>
 
-      <!-- A finished download, under the address bar -->
-      <div v-else-if="item.kind === 'download'" class="download">
-        <Icon name="raycast:arrow-down-circle" /><span><b>{{ item.file }}</b><small>Saved to {{ item.folder }}</small></span>
-      </div>
     </template>
   </div>
 </template>
@@ -1060,20 +1065,6 @@ const browsers = [
   text-align: center;
 }
 
-.little__host em {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-right: 10px;
-  color: var(--arx-secondary);
-  font-size: 11px;
-  font-style: normal;
-}
-
-.little__host em :deep(svg) {
-  width: 11px;
-}
-
 /* Other apps */
 .app {
   position: absolute;
@@ -1409,46 +1400,144 @@ const browsers = [
 }
 
 .is-little {
-  border-radius: 14px;
-  background: var(--arx-window-top);
+  border-radius: 12px;
+  background: var(--arx-wallpaper), var(--arx-window-base);
+  box-shadow: 0 40px 100px rgb(20 10 40 / .4), 0 0 0 .5px var(--arx-hairline-strong);
+  color: var(--arx-text);
 }
 
 .little__bar {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 10px;
+  gap: 6px;
+  height: 41px;
+  padding: 0 8px 0 12px;
   color: var(--arx-secondary);
 }
 
-.little__host {
+.little__bar .lights {
+  width: 58px;
+}
+
+/* The pin's field matches the address's; pinned, the pin sits on a pill like the profile's. */
+.little__pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--arx-control);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+  color: color-mix(in srgb, var(--arx-text) 62%, transparent);
+}
+
+.little__pin i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  transition: background .15s;
+}
+
+.little__pin.is-on i {
+  background: rgb(0 0 0 / .06);
+}
+
+.little__pin :deep(svg) {
+  width: 12px;
+}
+
+.little__address {
+  position: relative;
+  display: flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: var(--arx-control);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+  font-size: 12.5px;
+}
+
+.little__address em {
+  position: absolute;
+  left: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / .06);
+  color: var(--arx-secondary);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.little__address em :deep(svg) {
+  width: 11px;
+}
+
+.little__host {
+  overflow: hidden;
   color: var(--arx-text);
-  font-size: 12px;
-  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.little__actions {
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  gap: 10px;
+  color: var(--arx-secondary);
+}
+
+.little__actions :deep(svg) {
+  width: 12px;
 }
 
 .little__open {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  background: var(--arx-control);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+  color: var(--arx-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .little__open kbd {
-  padding: 1px 4px;
+  padding: 0 4px;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--arx-hairline-strong);
-  font: inherit;
+  background: var(--arx-well);
+  color: var(--arx-secondary);
+  font: 500 10.5px -apple-system, Inter, system-ui, sans-serif;
+}
+
+.little__open :deep(svg) {
+  width: 11px;
 }
 
 .little__page {
   position: relative;
   flex: 1;
-  margin: 0 6px 6px;
+  margin: 0 8px 8px;
   overflow: hidden;
   border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px var(--arx-hairline-strong);
 }
 
 .pip {
@@ -1669,36 +1758,6 @@ const browsers = [
 
 .onboarding__done :deep(svg) {
   width: 32px;
-}
-
-.download {
-  position: absolute;
-  top: 82px;
-  left: 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 250px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 10px 28px rgb(0 0 0 / .18);
-  animation: pop .25s ease-out;
-}
-
-.download :deep(svg) {
-  width: 20px;
-  color: #0a63e0;
-}
-
-.download span {
-  display: grid;
-  line-height: 1.3;
-}
-
-.download small {
-  color: var(--arx-secondary);
-  font-size: 11px;
 }
 
 @keyframes pop {

@@ -5,8 +5,10 @@ import { pick, SUMMARY } from './helpers'
 
 const CHAT_MENU = [
   { label: 'Copy Answer' },
+  { label: 'Copy Conversation' },
   { label: 'Pin Chat' },
   { label: 'Rename Chat…' },
+  { label: 'Archive…' },
   { label: 'Delete Chat…', danger: true },
   { separator: true },
   { label: 'New Chat' },
@@ -36,7 +38,7 @@ export default defineArxScene({
     const { world, move, click, wait, drag } = context
     const space = world.spaces[0]!
     await wait(500)
-    await drag('chat-edge', [790, 420], { hold: 200, onMove: (x) => { if (world.chat) world.chat.width = Math.min(480, Math.max(360, 1272 - x)) } })
+    await drag('chat-edge', [790, 420], { hold: 200, onMove: (x) => { if (world.chat) world.chat.width = Math.min(480, Math.max(360, 1280 - x)) } })
     await wait(900)
 
     await click('chat:more')
@@ -77,7 +79,7 @@ export default defineArxScene({
     await wait(1500)
 
     await click('chat-page:more')
-    await pick(context, [...CHAT_MENU.slice(0, 7), { label: 'Move to Sidebar' }, { label: 'Close Chat' }], 'Move to Sidebar', { leftward: true })
+    await pick(context, [...CHAT_MENU.slice(0, 9), { label: 'Move to Sidebar' }, { label: 'Close Chat' }], 'Move to Sidebar', { leftward: true })
     world.split = null
     removeTab(space, 'chat-tab')
     world.selected = 'arx'
