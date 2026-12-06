@@ -44,6 +44,15 @@ if (unknownIcons.length > 0) {
 export default defineNuxtConfig({
   compatibilityDate: '2026-03-23',
   devtools: { enabled: true },
+  // app/pages/dev holds review pages for the previews; the built site has none of them.
+  hooks: {
+    'pages:extend'(pages) {
+      if (process.env.NODE_ENV === 'development') return
+      for (let index = pages.length - 1; index >= 0; index--) {
+        if (pages[index]!.path.startsWith('/dev/')) pages.splice(index, 1)
+      }
+    },
+  },
   modules: ['nuxt-raycast-icons', '@nuxt/icon', '@nuxt/content'],
   css: ['~/assets/css/main.css', '~/assets/css/arx-wordmark.css'],
   content: {
