@@ -3,7 +3,7 @@ import { dismiss, show } from './helpers'
 import { welcome, WINDOW } from './import-parts'
 
 const ACCESS = [
-  { label: 'Arx doesn\'t have Full Disk Access yet.', icon: 'lock', detail: 'macOS keeps Safari\'s bookmarks, tabs and history in a protected folder, so Arx needs Full Disk Access to read them. Arx reads them only when you import, and changes nothing there.' },
+  { label: 'Arx doesn\'t have Full Disk Access yet.', icon: 'lock.shield', detail: 'macOS keeps Safari\'s bookmarks, tabs and history in a protected folder, so Arx needs Full Disk Access to read them. Arx reads them only when you import, and changes nothing there.' },
   { label: '', button: 'Open System Settings' },
 ]
 const STEPS = 'In System Settings, turn on Arx under Privacy & Security › Full Disk Access, then come back to Arx. If macOS asks to quit and reopen Arx, do that and import again.'
@@ -14,7 +14,7 @@ export default defineArxScene({
     world.overlays.push({ kind: 'form', form: welcome('Arc', [
       { label: '14 favorites', icon: 'star', toggle: true },
       { label: '48 bookmarks and pinned tabs (folders: 9)', icon: 'pin', toggle: true },
-      { label: '23 open tabs', icon: 'app-window-list', toggle: true },
+      { label: '23 open tabs', icon: 'square.on.square', toggle: true },
     ]), ...WINDOW })
   },
   async run(context) {
@@ -48,9 +48,9 @@ export default defineArxScene({
     Object.assign(form, welcome('Safari', [
       { label: '9 favorites', icon: 'star', toggle: true },
       { label: '112 bookmarks and pinned tabs (folders: 14)', icon: 'pin', toggle: true },
-      { label: '6 open tabs', icon: 'app-window-list', toggle: true },
-      { label: '4,210 history entries', icon: 'clock', toggle: true },
-      { label: 'Keep its spaces', icon: 'app-window-grid-2x2', detail: 'Each of its spaces comes in as a space of its own.', toggle: true },
+      { label: '6 open tabs', icon: 'square.on.square', toggle: true },
+      { label: '4,210 history entries', icon: 'clock.arrow.circlepath', toggle: true },
+      { label: 'Keep its spaces', icon: 'rectangle.stack', detail: 'Each of its spaces comes in as a space of its own.', toggle: true },
       { label: 'Passwords and sign-ins', icon: 'key', detail: 'macOS asks first.', button: 'Set Up…' },
     ]))
     await wait(3000)

@@ -57,7 +57,7 @@ export default defineArxScene({
     form.buttons = []
     await touchID(context, 'Arx is trying to read the passwords and sign-ins saved in Google Chrome.')
     show(world, {
-      kind: 'dialog', id: 'keychain', dim: true, width: 400, icon: { kind: 'symbol', name: 'key' },
+      kind: 'dialog', id: 'keychain', dim: true, style: 'system', width: 400, icon: { kind: 'symbol', name: 'key.fill' },
       title: 'Arx wants to use your confidential information stored in “Chrome Safe Storage” in your keychain.',
       buttons: [{ label: 'Deny' }, { label: 'Allow Once', primary: true }],
     })

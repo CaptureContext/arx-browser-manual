@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
   background: rgb(20 20 24 / .78);
   box-shadow: 0 6px 20px rgb(0 0 0 / .25);
   color: #fff;
-  font: 600 15px/1.2 -apple-system, Inter, system-ui, sans-serif;
+  font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   letter-spacing: .04em;
   backdrop-filter: blur(10px);
 }
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   background: rgb(28 28 32 / .62);
   box-shadow: 0 2px 8px rgb(0 0 0 / .14);
   color: rgb(255 255 255 / .92);
-  font: 500 12px/1.2 -apple-system, Inter, system-ui, sans-serif;
+  font: 500 12px/1.2 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   white-space: nowrap;
   pointer-events: none;
   transform-origin: 0 0;
@@ -447,36 +447,50 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* Arx's chrome colors, following the manual's theme. They match the website's live preview
-   (ArxLiveBrowser in arx-browser-frontend), which draws Arx's window from BrowserTheme: the
-   desktop's wallpaper, blurred, through the window's tint and under film grain, with glass
-   for what floats. */
+/* Arx's chrome colors, following the manual's theme: BrowserTheme's, from the app's color
+   assets. The window is see-through as a new install's is: the desktop, blurred by the
+   system's window material, under a veil (white in light, a trace of black in dark) and the
+   chrome's color, which the default tint lays on at about two thirds. A new install has no
+   texture over it. What sits on the chrome follows from that share: a selected row is not
+   quite opaque, and darker than the chrome in dark. */
 .stage {
   --arx-text: rgb(39 34 57);
-  --arx-secondary: rgb(39 34 57 / .66);
+  --arx-secondary: rgb(39 34 57 / .52);
   --arx-tertiary: rgb(39 34 57 / .38);
   --arx-accent: rgb(81 71 232);
-  --arx-folder: rgb(82 103 234);
-  --arx-window-top: #eceaf4;
-  --arx-window-bottom: #f3eaef;
-  --arx-window-base: linear-gradient(168deg, var(--arx-window-top), var(--arx-window-bottom));
+  --arx-folder: var(--arx-accent);
+  /* A folder's colors are mixes of the accent it sits under (ArxFolderIcon): its outline's
+     share of white, and how far its front and back go toward the ink. */
+  --arx-folder-line-mix: 0%;
+  --arx-folder-ink: white;
+  --arx-folder-paper-mix: 90%;
+  --arx-folder-back-mix: 50%;
+  --arx-window-top: rgb(234 234 239);
+  --arx-window-bottom: rgb(240 237 239);
+  --arx-window-base: linear-gradient(to bottom right, var(--arx-window-top), var(--arx-window-bottom));
+  --arx-window-tint: linear-gradient(to bottom right, rgb(239 239 243 / .86), rgb(244 242 243 / .86));
+  --arx-desktop: #dfe2ea;
   --arx-wallpaper:
     radial-gradient(52% 44% at 4% 2%, rgb(124 112 255 / .34), transparent 70%),
     radial-gradient(48% 46% at 0% 78%, rgb(255 128 176 / .3), transparent 72%),
     radial-gradient(40% 52% at 100% 34%, rgb(116 188 255 / .3), transparent 70%),
     radial-gradient(46% 40% at 82% 104%, rgb(255 176 138 / .26), transparent 70%);
-  --arx-grain-opacity: .16;
   --arx-control: rgb(39 34 57 / .055);
   --arx-well: rgb(39 34 57 / .05);
-  --arx-hairline: rgb(39 34 57 / .08);
+  --arx-hairline: rgb(39 34 57 / .07);
   --arx-hairline-strong: rgb(39 34 57 / .16);
-  --arx-selected: rgb(255 255 255 / .92);
-  --arx-hover: rgb(255 255 255 / .45);
+  --arx-selected: rgb(253 253 253 / .84);
+  --arx-selected-tile: rgb(253 253 253 / .84);
+  --arx-selected-edge: rgb(39 34 57 / .025);
+  --arx-hover: rgb(255 255 255 / .28);
+  --arx-row-hover: rgb(0 0 0 / .06);
   --arx-command: rgb(250 249 252);
   --arx-panel: rgb(250 249 252 / .8);
   --arx-panel-shadow: 0 0 0 .5px rgb(39 34 57 / .14), 0 24px 60px rgb(30 20 60 / .24), 0 4px 12px rgb(30 20 60 / .08);
   --arx-dim: rgb(20 14 40 / .22);
-  --arx-page-border: rgb(39 34 57 / .16);
+  --arx-page-border: rgb(0 0 0 / .08);
+  --arx-page-top: rgb(252 251 254);
+  --arx-page-bottom: rgb(249 245 248);
   --arx-chat: rgb(255 255 255 / .46);
   --arx-glass: rgb(252 252 254);
   --arx-menu: rgb(246 246 248 / .94);
@@ -485,30 +499,40 @@ onBeforeUnmount(() => {
 }
 
 :root[data-theme="dark"] .stage {
-  --arx-text: rgb(232 229 246);
-  --arx-secondary: rgb(232 229 246 / .66);
-  --arx-tertiary: rgb(232 229 246 / .36);
+  --arx-text: rgb(227 224 245);
+  --arx-secondary: rgb(227 224 245 / .52);
+  --arx-tertiary: rgb(227 224 245 / .36);
   --arx-accent: rgb(82 71 240);
-  --arx-folder: rgb(110 128 255);
-  --arx-window-top: #17161c;
-  --arx-window-bottom: #1a171c;
+  --arx-folder: color-mix(in srgb, white 70%, var(--arx-accent));
+  --arx-folder-line-mix: 70%;
+  --arx-folder-ink: black;
+  --arx-folder-paper-mix: 45%;
+  --arx-folder-back-mix: 10%;
+  --arx-window-top: rgb(31 31 38);
+  --arx-window-bottom: rgb(36 32 38);
+  --arx-window-tint: linear-gradient(to bottom right, rgb(30 30 37 / .66), rgb(35 31 37 / .66));
+  --arx-desktop: #2a2a2f;
   --arx-wallpaper:
     radial-gradient(54% 46% at 2% 0%, rgb(88 76 246 / .5), transparent 72%),
     radial-gradient(50% 50% at 0% 74%, rgb(206 44 112 / .4), transparent 72%),
     radial-gradient(40% 54% at 100% 40%, rgb(40 96 214 / .34), transparent 70%),
     radial-gradient(44% 40% at 80% 106%, rgb(190 60 90 / .3), transparent 70%);
-  --arx-grain-opacity: .22;
-  --arx-control: rgb(232 229 246 / .075);
+  --arx-control: rgb(227 224 245 / .055);
   --arx-well: rgb(255 255 255 / .06);
-  --arx-hairline: rgb(255 255 255 / .08);
+  --arx-hairline: rgb(227 224 245 / .07);
   --arx-hairline-strong: rgb(255 255 255 / .15);
-  --arx-selected: rgb(255 255 255 / .15);
-  --arx-hover: rgb(255 255 255 / .07);
+  --arx-selected: rgb(57 55 60 / .86);
+  --arx-selected-tile: rgb(69 67 73 / .75);
+  --arx-selected-edge: rgb(227 224 245 / .036);
+  --arx-hover: rgb(255 255 255 / .08);
+  --arx-row-hover: rgb(255 255 255 / .08);
   --arx-command: rgb(36 34 42);
   --arx-panel: rgb(36 34 42 / .78);
   --arx-panel-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 24px 60px rgb(0 0 0 / .5), 0 4px 12px rgb(0 0 0 / .2);
   --arx-dim: rgb(0 0 0 / .45);
-  --arx-page-border: rgb(255 255 255 / .15);
+  --arx-page-border: rgb(255 255 255 / .08);
+  --arx-page-top: rgb(55 53 61);
+  --arx-page-bottom: rgb(60 55 60);
   --arx-chat: rgb(255 255 255 / .045);
   --arx-glass: rgb(58 56 64);
   --arx-menu: rgb(44 43 48 / .94);

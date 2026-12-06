@@ -14,7 +14,7 @@ export default defineArxScene({
     await wait(500)
     await type('clean link', (value) => {
       world.commandBar!.query = value
-      world.commandBar!.rows = value.length >= 3 ? [{ title: 'Copy Clean Link', subtitle: 'Command · ⇧⌘C', icon: { kind: 'symbol', name: 'link' } }] : []
+      world.commandBar!.rows = value.length >= 3 ? [{ title: 'Copy Clean Link', action: 'Command', icon: { kind: 'symbol', name: 'link' } }] : []
     })
     await wait(700)
     await key('↩ Return')

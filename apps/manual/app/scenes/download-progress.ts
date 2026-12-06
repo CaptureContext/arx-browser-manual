@@ -22,15 +22,14 @@ export default defineArxScene({
     world.library = {
       section: 'downloads', query: '', archive: [], restoring: null,
       downloads: [
-        { name: 'Web browser.pdf', detail: 'Downloading… 1.9 of 4.6 MB', progress: .41 },
+        { name: 'Web browser.pdf', detail: 'Downloading…', progress: .41 },
         { name: 'Release notes.pdf', detail: 'PDF document from arxbrowser.net', progress: null },
       ],
     }
     const row = world.library.downloads![0]!
-    for (const [progress, done] of [[.58, 2.7], [.76, 3.5], [.92, 4.2]] as const) {
+    for (const progress of [.58, .76, .92]) {
       await wait(550)
       row.progress = progress
-      row.detail = `Downloading… ${done} of 4.6 MB`
       world.downloading.level = progress
     }
     await wait(550)

@@ -25,9 +25,9 @@ export default defineArxScene({
       kind: 'runway', x: pointer.x, y: pointer.y, link: 'accounts.google.com/signin', selected: 0,
       rows: [
         { profile: 'Personal', space: 'Personal', icon: 'house' },
-        { profile: 'Work', space: 'Work', icon: 'monitor' },
-        { profile: 'Shops', space: 'Shops', icon: 'cart' },
-        { profile: 'Incognito', space: 'Nothing is kept once it closes', icon: 'glasses', incognito: true },
+        { profile: 'Work', space: 'Work', icon: 'desktopcomputer' },
+        { profile: 'Shops', space: 'Shops', icon: 'cart.fill' },
+        { profile: 'Incognito', space: 'Nothing is kept once it closes', icon: 'eyeglasses', incognito: true },
       ],
     })
     await move([pointer.x + 330, pointer.y + 150])

@@ -49,7 +49,14 @@ export async function command(context: SceneContext, query: string, rows: ArxCom
   await wait(700)
 }
 
-export const searchRow = (text: string): ArxCommandRow => ({ title: text, subtitle: 'Search Google', icon: ICON.google })
+export const searchRow = (text: string): ArxCommandRow => ({ title: text, subtitle: `https://www.google.com/search?q=${encodeURI(text)}`, icon: { kind: 'symbol', name: 'magnifyingglass' }, action: 'Search' })
+
+/** What the bar lists for typed text alone: the address it names, when it names one, then its search. */
+export const typedRows = (text: string): ArxCommandRow[] => {
+  const local = /^localhost(:\d+)?(\/|$)/.test(text)
+  if (!local && !/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}([/:?#]|$)/i.test(text)) return text ? [searchRow(text)] : []
+  return [{ title: text, subtitle: `${local ? 'http' : 'https'}://${text}`, icon: { kind: 'symbol', name: 'magnifyingglass' }, action: 'Command' }, searchRow(text)]
+}
 
 /** Tab in the command bar: a new chat streams its answer in the panel. */
 export async function ask(context: SceneContext, question: string, answer = SUMMARY) {
@@ -60,12 +67,14 @@ export async function ask(context: SceneContext, question: string, answer = SUMM
   await wait(1100)
   const chat = world.chat
   chat.thinking = false
+  chat.running = true
   chat.messages.push({ role: 'assistant', text: '' })
   const reply = chat.messages[chat.messages.length - 1]!
   for (const word of answer.match(/\S+\s*/g) ?? []) {
     reply.text += word
     await wait(34)
   }
+  chat.running = false
 }
 
 /** A context menu at the pointer, opening upward near the bottom of the window. */

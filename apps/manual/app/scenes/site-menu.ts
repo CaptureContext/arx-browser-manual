@@ -16,11 +16,11 @@ export default defineArxScene({
       darkPage: true,
       permissions: [
         { label: 'Camera', icon: 'video', value: 'Ask' },
-        { label: 'Microphone', icon: 'microphone', value: 'Ask' },
-        { label: 'Location', icon: 'geopin', value: 'Ask' },
+        { label: 'Microphone', icon: 'mic', value: 'Ask' },
+        { label: 'Location', icon: 'location', value: 'Ask' },
         { label: 'Notifications', icon: 'bell', value: 'Ask' },
-        { label: 'Pop-ups and redirects', icon: 'app-window', value: 'Block' },
-        { label: 'Clipboard', icon: 'copy-clipboard', value: 'Ask' },
+        { label: 'Pop-ups and redirects', icon: 'macwindow.on.rectangle', value: 'Block' },
+        { label: 'Clipboard', icon: 'doc.on.clipboard', value: 'Ask' },
       ],
     }
     await wait(1300)

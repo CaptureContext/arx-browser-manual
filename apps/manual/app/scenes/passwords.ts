@@ -2,7 +2,7 @@ import { demoSettings } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
 import { hide, pick, show } from './helpers'
 
-const MORE = [{ label: 'Copy Username' }, { label: 'Copy Password' }, { label: 'Show Password' }, { label: 'Edit…' }, { separator: true }, { label: 'Delete…', danger: true }]
+const MORE = [{ label: 'Show Password' }, { label: 'Edit…' }, { separator: true }, { label: 'Remove', danger: true }]
 
 export default defineArxScene({
   caption: 'A profile\'s Passwords: filter them, show one after Touch ID, copy another, add one by hand, and import more from a CSV file.',
@@ -22,18 +22,23 @@ export default defineArxScene({
     await wait(500)
     await click('password-more:github.com')
     await pick(context, MORE, 'Show Password', { leftward: true })
-    show(world, { kind: 'touchid', reason: 'Arx is trying to show the password for github.com.' })
+    show(world, { kind: 'touchid', reason: 'Arx is trying to show a saved password.' })
     context.label('Touch ID')
     await wait(1500)
     hide(world, 'touchid')
     settings.passwords[0]!.shown = true
-    await wait(1200)
-    await click('password-more:linear.app')
-    await pick(context, MORE, 'Copy Password', { leftward: true })
-    world.toast = { text: 'Copied Password' }
-    await wait(1100)
-    world.toast = null
+    await wait(1600)
+    await click('password-close')
+    settings.passwords[0]!.shown = false
+    await wait(500)
+    await click('password-copy:linear.app')
+    show(world, { kind: 'touchid', reason: 'Arx is trying to copy a saved password.' })
+    await wait(1300)
+    hide(world, 'touchid')
+    settings.passwordNotice = 'Password copied. Arx clears it from the clipboard after a minute.'
+    await wait(1400)
     await click('passwords:add')
+    settings.passwordNotice = undefined
     const add = show(world, {
       kind: 'dialog', id: 'add', dim: true, width: 400, title: 'Add Password',
       fields: [{ label: 'Website', value: '', focused: true }, { label: 'Username', value: '' }, { label: 'Password', value: '', secure: true }],

@@ -16,7 +16,7 @@ const HISTORY = [
   entry('i', 'Friday, November 20', '1:02 PM', 'Chromium (web browser) - Wikipedia', 'en.wikipedia.org/wiki/Chromium_(web_browser)'),
   entry('j', 'Friday, November 20', '10:40 AM', 'Snowboard - Wikipedia', 'en.wikipedia.org/wiki/Snowboard'),
 ]
-const MENU = [{ label: 'Open in New Tab' }, { separator: true }, { label: 'Delete from History' }, { label: 'Delete This Day…' }, { label: 'Delete All from swift.org…' }]
+const MENU = [{ label: 'Open in New Tab' }, { separator: true }, { label: 'Delete from History', danger: true }, { label: 'Delete This Day…', danger: true }, { label: 'Delete All from swift.org…', danger: true }]
 
 export default defineArxScene({
   caption: '⌘Y opens the Library on History, by day. Search it, click a page to open it in a new tab, or right-click one and delete everything from its site.',
@@ -47,7 +47,7 @@ export default defineArxScene({
     zoom(null)
     world.hovered = null
     show(world, {
-      kind: 'dialog', id: 'delete', dim: true, width: 300, title: 'Delete all history from swift.org?',
+      kind: 'dialog', id: 'delete', dim: true, style: 'system', width: 300, title: 'Delete all history from swift.org?',
       body: 'Removes 3 pages from this profile’s history. Open tabs, cookies and saved pages stay.',
       buttons: [{ label: 'Cancel' }, { label: 'Delete', danger: true }],
     })

@@ -16,7 +16,7 @@ export default defineArxScene({
       await wait(400)
       await type('capture area', (value) => {
         world.commandBar!.query = value
-        world.commandBar!.rows = value.length > 3 ? [{ title: 'Capture Area…', subtitle: 'Command', icon: { kind: 'symbol', name: 'crop' } }] : []
+        world.commandBar!.rows = value.length > 3 ? [{ title: 'Capture Area…', action: 'Command', icon: { kind: 'symbol', name: 'camera.viewfinder' } }] : []
       }, { cps: 20 })
       await wait(500)
       await key('↩ Return')

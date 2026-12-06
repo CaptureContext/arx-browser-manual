@@ -13,8 +13,8 @@ export default defineArxScene({
       world.commandBar!.query = value
       world.commandBar!.rows = value.length >= 2
         ? [
-            { title: 'Swift.org', subtitle: 'swift.org', icon: ICON.swift, action: 'Switch to Tab' },
-            { title: 'Swift Forums', subtitle: 'forums.swift.org', icon: ICON.swift, action: 'Switch to Tab' },
+            { title: 'Swift.org', subtitle: 'https://swift.org/', icon: ICON.swift, action: 'Switch to Tab' },
+            { title: 'Swift Forums', subtitle: 'https://forums.swift.org/', icon: ICON.swift, action: 'Switch to Tab' },
           ]
         : []
     }, { cps: 8 })

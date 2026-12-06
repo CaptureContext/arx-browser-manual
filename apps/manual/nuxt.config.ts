@@ -15,14 +15,21 @@ const contentIcons = [...new Set(
     .flatMap(file => [...readFileSync(join(contentDir, file), 'utf8').matchAll(/\braycast:[a-z0-9-]+/g)].map(match => match[0]))
 )]
 
-// The animated Arx previews build icon names at runtime (favicons and space icons
-// in app/utils/arxModel.ts and app/scenes), so those are collected the same way.
+// The animated Arx previews name their icons at runtime (in app/utils/arxModel.ts, the
+// scenes and the components). A name is one of Arx's symbols, which ArxSymbol draws
+// from app/utils/arxSymbols.ts, or a Raycast icon, which is collected like content's.
+const symbolNames = new Set<string>(Object.keys(
+  JSON.parse(readFileSync(fileURLToPath(new URL('../../scripts/arx-symbols/symbols.json', import.meta.url)), 'utf8'))
+))
 const previewIcons = [
   'app/utils/arxModel.ts',
   ...readdirSync(fileURLToPath(new URL('./app/scenes', import.meta.url))).map(file => `app/scenes/${file}`),
   ...readdirSync(fileURLToPath(new URL('./app/components/arx', import.meta.url))).map(file => `app/components/arx/${file}`),
 ]
-  .flatMap(file => [...readFileSync(fileURLToPath(new URL(`./${file}`, import.meta.url)), 'utf8').matchAll(/(?:name|icon): '([a-z0-9-]+)'/g)].map(match => `raycast:${match[1]}`))
+  // `name` also names files and sites, so a dotted name counts only where it must be a symbol.
+  .flatMap(file => [...readFileSync(fileURLToPath(new URL(`./${file}`, import.meta.url)), 'utf8').matchAll(/(?:name: '([a-z0-9-]+)'|(?:kind: 'symbol', name|icon|symbol): '([a-z][A-Za-z0-9.-]*)')/g)].map(match => (match[1] ?? match[2])!))
+  .filter(name => !symbolNames.has(name))
+  .map(name => `raycast:${name}`)
 
 // An icon that isn't in the set stops the client bundle from compiling, and the build
 // then fails far from the cause, so a misspelt name fails here, naming the icon.
@@ -31,12 +38,21 @@ const knownIcons = new Set<string>(
 )
 const unknownIcons = [...contentIcons, ...previewIcons].filter(icon => !knownIcons.has(icon.replace(/^raycast:/, '')))
 if (unknownIcons.length > 0) {
-  throw new Error(`Unknown Raycast icons: ${[...new Set(unknownIcons)].join(', ')}. See packages/nuxt-raycast-icons/icon-names.json.`)
+  throw new Error(`Unknown icons: ${[...new Set(unknownIcons)].join(', ')}. A preview's symbol is listed in scripts/arx-symbols/symbols.json; a Raycast icon in packages/nuxt-raycast-icons/icon-names.json.`)
 }
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-03-23',
   devtools: { enabled: true },
+  // app/pages/dev holds review pages for the previews; the built site has none of them.
+  hooks: {
+    'pages:extend'(pages) {
+      if (process.env.NODE_ENV === 'development') return
+      for (let index = pages.length - 1; index >= 0; index--) {
+        if (pages[index]!.path.startsWith('/dev/')) pages.splice(index, 1)
+      }
+    },
+  },
   modules: ['nuxt-raycast-icons', '@nuxt/icon', '@nuxt/content'],
   css: ['~/assets/css/main.css', '~/assets/css/arx-wordmark.css'],
   content: {

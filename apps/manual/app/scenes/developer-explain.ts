@@ -1,6 +1,6 @@
 import { demoSettings, openTab } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
-import { hide, show, terminal } from './helpers'
+import { hide, show, terminal, typedRows } from './helpers'
 
 export default defineArxScene({
   caption: 'With developer mode on, localhost:3000 with no server running explains what\'s wrong. Start the server, try again, then ⌥⌘I opens DevTools.',
@@ -22,7 +22,10 @@ export default defineArxScene({
     world.settings = null
     await key('⌘ T')
     world.commandBar = { query: '', completion: '', rows: [], highlighted: 0, agent: false }
-    await type('localhost:3000', (value) => { world.commandBar!.query = value })
+    await type('localhost:3000', (value) => {
+      world.commandBar!.query = value
+      world.commandBar!.rows = typedRows(value)
+    })
     await key('↩ Return')
     world.commandBar = null
     openTab(world, 'local')

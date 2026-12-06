@@ -7,25 +7,38 @@ const props = defineProps<{ world: ArxWorld, id: string, pane?: boolean }>()
 const tab = computed(() => props.world.tabs[props.id]!)
 const developer = computed(() => props.world.developerMode && tab.value.local)
 const devtools = computed(() => props.world.devtools?.tab === props.id ? props.world.devtools : null)
+// A pane's address reads as PaneAddress splits it: the host, then the rest of it, dimmer.
+const address = computed(() => {
+  const [, host = tab.value.url, rest = ''] = tab.value.url.match(/^([^/:?#]+)(.*)$/) ?? []
+  return { host, rest }
+})
 </script>
 
 <template>
   <div class="body">
     <header v-if="developer" class="dev-header" data-arx="dev-header">
-      <Icon name="raycast:switch" />
-      <code>http://{{ tab.url }}/</code>
-      <span class="dev-header__tools">
-        <Icon name="raycast:link" data-arx="dev:copy" />
-        <Icon name="raycast:crop" data-arx="dev:capture" />
-        <Icon name="raycast:hammer" data-arx="dev:devtools" />
-        <Icon name="raycast:terminal" data-arx="dev:console" />
-        <Icon name="raycast:network" data-arx="dev:network" />
-        <Icon name="raycast:bulls-eye" data-arx="dev:inspect" />
-        <Icon name="raycast:app-window-sidebar-right" data-arx="dev:split" />
-      </span>
+      <span class="tool is-glyph"><ArxSymbol name="arx.siteMenu" /></span>
+      <code>http://{{ tab.url }}{{ tab.url.includes('/') ? '' : '/' }}</code>
+      <span class="tool is-glyph" data-arx="dev:copy"><ArxSymbol name="arx.link" /></span>
+      <span class="tool" data-arx="dev:capture"><ArxSymbol name="camera.viewfinder" weight="medium" /></span>
+      <span class="tool" data-arx="dev:devtools"><ArxSymbol name="hammer" weight="medium" /></span>
+      <span class="tool" data-arx="dev:console"><ArxSymbol name="terminal" weight="medium" /></span>
+      <span class="tool" data-arx="dev:network"><ArxSymbol name="network" weight="medium" /></span>
+      <span class="tool" data-arx="dev:inspect"><ArxSymbol name="scope" weight="medium" /></span>
+      <span class="tool" data-arx="dev:split"><ArxSymbol name="rectangle.split.2x1" weight="medium" /></span>
+      <span v-if="pane" class="tool" :data-arx="`pane-close:${id}`"><ArxSymbol name="xmark" weight="medium" /></span>
     </header>
     <header v-else-if="pane" class="pane-header">
-      <Icon name="raycast:arrow-left" /><span>{{ tab.url.split('/')[0] }}</span><Icon :data-arx="`pane-close:${id}`" name="raycast:xmark" />
+      <span class="pane-header__side">
+        <span class="tool is-off"><ArxSymbol name="arrow.left" weight="medium" /></span>
+        <span class="tool is-off"><ArxSymbol name="arrow.right" weight="medium" /></span>
+      </span>
+      <span class="pane-header__address"><b>{{ address.host }}</b>{{ address.rest }}</span>
+      <span class="pane-header__side is-trailing">
+        <span class="tool is-glyph"><ArxSymbol name="arx.link" /></span>
+        <span class="tool is-glyph"><ArxSymbol name="arx.siteMenu" /></span>
+        <span class="tool" :data-arx="`pane-close:${id}`"><ArxSymbol name="xmark" weight="medium" /></span>
+      </span>
     </header>
     <div class="body__row" :class="{ 'is-bottom': devtools?.dock === 'bottom' }">
       <div class="body__page"><ArxPage :tab="tab" /></div>
@@ -45,19 +58,20 @@ const devtools = computed(() => props.world.devtools?.tab === props.id ? props.w
   flex-direction: column;
 }
 
+/* Both headers are a row of 28-point toolbar buttons 2 apart, 4 from the card's edges, on
+   the page card's own background (PaneHeader in BrowserMetrics). */
 .dev-header,
 .pane-header {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  background: var(--arx-window-top);
+  padding: 0 4px;
+  background: var(--arx-page-top);
   color: var(--arx-secondary);
-  font-size: 13px;
 }
 
 .dev-header {
+  gap: 2px;
   height: 36px;
 }
 
@@ -65,26 +79,56 @@ const devtools = computed(() => props.world.devtools?.tab === props.id ? props.w
   height: 30px;
 }
 
-.pane-header > span:not(.iconify) {
-  flex: 1;
-  text-align: center;
+/* A 12-point medium symbol. Arx's own glyphs (the link, the site menu) are drawn at that
+   point size too, which makes them 18 points square. */
+.tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
 }
 
+/* Back and Forward with nowhere to go. */
+.tool.is-off {
+  opacity: .35;
+}
+
+/* The whole address in monospace, a point smaller than a pane's host. */
 .dev-header code {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 4px;
   color: var(--arx-text);
-  font: 12.5px ui-monospace, "SF Mono", Menlo, monospace;
+  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.dev-header :deep(svg),
-.pane-header :deep(svg) {
-  width: 13px;
-}
-
-.dev-header__tools {
+/* Equal flexible sides keep the address centered in the pane. */
+.pane-header__side {
   display: flex;
-  gap: 16px;
-  padding-right: 4px;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pane-header__side.is-trailing {
+  justify-content: flex-end;
+}
+
+.pane-header__address {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-header__address b {
+  color: var(--arx-text);
+  font-weight: 400;
 }
 
 .body__row {

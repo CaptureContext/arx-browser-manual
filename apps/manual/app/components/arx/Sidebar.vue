@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { ArxItem, ArxWorld } from '~/utils/arxModel'
+import type { ArxIcon, ArxItem, ArxWorld } from '~/utils/arxModel'
 import { ACCENTS, selectedIn } from '~/utils/arxModel'
 
-// Arx's sidebar: the toolbar row, the address pill, then one page per space
-// (Favorites, the space's pinned items and open tabs), and the space switcher.
+// Arx's sidebar, 286 points wide: the toolbar row, the URL bar, then one page per space
+// (Favorites, the space's pinned items and open tabs), and the footer with the Library
+// button and the space picker. Sizes are BrowserMetrics', in points.
 const props = defineProps<{ world: ArxWorld }>()
 
 const current = computed(() => props.world.spaces[Math.round(props.world.space)]!)
@@ -18,7 +19,17 @@ const address = computed(() => {
 function accent(space: { id: string, profile: string }) {
   const { global, profiles, spaces } = props.world.look.accent
   const name = spaces[space.id] ?? profiles[space.profile] ?? global
-  return name ? { '--arx-folder': ACCENTS[name], '--arx-accent': ACCENTS[name] } : {}
+  return name ? { '--arx-accent': ACCENTS[name] } : {}
+}
+
+// The open Favorite's ring is in its site's color.
+function ring(icon: ArxIcon) {
+  return icon.kind === 'letter' ? icon.bg : icon.kind === 'brand' ? icon.color : undefined
+}
+
+// Whether a folder holds a tab, at any depth: closed around the selected one, it shows dots.
+function holds(item: ArxItem, id: string | null | undefined): boolean {
+  return item.type === 'folder' ? item.children.some(child => holds(child, id)) : item.id === id
 }
 
 interface Row { item: ArxItem, depth: number }
@@ -33,26 +44,26 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   <aside class="sidebar">
     <div class="toolbar">
       <span class="lights"><i /><i /><i /></span>
-      <span class="tool"><Icon name="raycast:app-window-sidebar-left" /></span>
-      <span class="badge"><Icon name="raycast:person-circle" />{{ current.profile }}</span>
-      <span class="tool is-dim"><Icon name="raycast:arrow-left" /></span>
-      <span class="tool is-dim"><Icon name="raycast:arrow-right" /></span>
-      <span class="tool"><Icon name="raycast:arrow-clockwise" /></span>
+      <span class="tool"><ArxSymbol name="sidebar.left" /></span>
+      <span class="badge"><ArxSymbol name="arx.face" /><span>{{ current.profile }}</span></span>
+      <span class="tool is-dim"><ArxSymbol name="arrow.left" /></span>
+      <span class="tool is-dim"><ArxSymbol name="arrow.right" /></span>
+      <span class="tool"><ArxSymbol name="arrow.clockwise" /></span>
     </div>
 
     <div class="address" data-arx="address">
-      <span class="address__text"><span>{{ address || 'Search or Enter URL…' }}</span><small v-if="world.addressNote && address" data-arx="address-note">{{ world.addressNote }}</small></span>
+      <span v-if="address" class="address__text"><span>{{ address }}</span><small v-if="world.addressNote" data-arx="address-note">{{ world.addressNote }}</small></span>
+      <span v-else class="address__placeholder"><ArxSymbol name="magnifyingglass" weight="medium" />Search or Enter URL…</span>
       <span v-if="address" class="address__actions">
-        <Icon v-if="world.reader" name="raycast:blank-document" class="is-reading" data-arx="reader-button" />
-        <Icon v-else-if="world.readerButton" name="raycast:blank-document" data-arx="reader-button" />
-        <Icon v-if="world.copiedUrl" name="raycast:check" class="is-copied" data-arx="copy-url" />
-        <Icon v-else name="raycast:link" data-arx="copy-url" />
-        <Icon name="raycast:switch" data-arx="site-info" />
+        <span v-if="world.reader" class="is-reading" data-arx="reader-button"><ArxSymbol name="doc.plaintext.fill" /></span>
+        <span v-else-if="world.readerButton" data-arx="reader-button"><ArxSymbol name="doc.plaintext" /></span>
+        <span data-arx="copy-url"><ArxSymbol :name="world.copiedUrl ? 'checkmark' : 'arx.link'" /></span>
+        <span data-arx="site-info"><ArxSymbol name="arx.siteMenu" /></span>
       </span>
     </div>
 
     <div class="pager">
-      <div class="pages" :style="{ transform: `translateX(${-world.space * 280}px)` }">
+      <div class="pages" :style="{ transform: `translateX(${-world.space * 286}px)` }">
         <section v-for="space in world.spaces" :key="space.id" class="page" :style="accent(space)" :data-arx="`page:${space.id}`">
           <div v-if="space.favorites.length" class="favorites" :style="{ gridTemplateColumns: `repeat(${Math.min(4, space.favorites.length)}, 1fr)` }">
             <span
@@ -60,19 +71,22 @@ function rows(items: ArxItem[], depth = 0): Row[] {
               :key="id"
               class="tile"
               :class="{ 'is-selected': selectedIn(world, space) === id, 'is-lifted': world.tileDrag && space.favorites[world.tileDrag.index] === id }"
+              :style="{ '--ring': ring(world.tabs[id]!.icon) }"
               :data-arx="`fav:${id}`"
             >
-              <ArxFavicon :icon="world.tabs[id]!.icon" :size="18" />
+              <ArxFavicon :icon="world.tabs[id]!.icon" />
             </span>
           </div>
           <div v-else class="favorites-empty" :class="{ 'is-targeted': world.drag && space.id === current.id }" data-arx="favorites-empty">
+            <ArxSymbol name="star.circle.fill" class="favorites-empty__star" />
             <strong>Drag to add Favorites</strong>
             <span>Favorites keep your most used sites and apps close</span>
+            <i class="favorites-empty__dismiss"><ArxSymbol name="xmark" weight="bold" /></i>
           </div>
 
-          <div class="space-header" :data-arx="`space-header:${space.id}`">
-            <Icon :name="`raycast:${space.icon}`" /><span>{{ space.name }}</span>
-            <Icon class="space-header__more" name="raycast:ellipsis" />
+          <div class="space-header" :class="{ 'is-hovered': world.hovered === `space-header:${space.id}` }" :data-arx="`space-header:${space.id}`">
+            <span class="space-header__icon"><ArxSymbol :name="space.icon" weight="semibold" /></span><span>{{ space.name }}</span>
+            <span class="space-header__more"><ArxSymbol name="ellipsis" /></span>
           </div>
 
           <TransitionGroup name="tabs" tag="div" class="rows">
@@ -84,7 +98,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
               :style="{ paddingLeft: `${10 + depth * 17}px` }"
               :data-arx="`folder:${item.id}`"
             >
-              <svg class="folder-icon" :class="{ 'is-open': item.open }" viewBox="0 0 20 16" aria-hidden="true"><path d="M1.5 3.2c0-1 .8-1.7 1.7-1.7h4.1c.5 0 1 .2 1.3.6l1 1.1h7.2c.9 0 1.7.8 1.7 1.7v8.4c0 1-.8 1.7-1.7 1.7H3.2c-1 0-1.7-.8-1.7-1.7z" /><path d="M1.5 6.1h17" /></svg>
+              <ArxFolderIcon :open="item.open" :dots="!item.open && holds(item, selectedIn(world, space))" />
               <span v-if="world.renaming?.id === item.id" class="row__rename" :data-arx="`rename:${item.id}`">{{ world.renaming.text }}<i /></span>
               <span v-else class="row__title">{{ item.name }}</span>
             </div>
@@ -103,9 +117,9 @@ function rows(items: ArxItem[], depth = 0): Row[] {
           </TransitionGroup>
 
           <div class="divider" :data-arx="`clear:${space.id}`">
-            <i /><span v-if="space.open.length"><Icon name="raycast:arrow-down" />Clear</span>
+            <i /><span v-if="space.open.length"><ArxSymbol name="arrow.down" weight="medium" />Clear</span>
           </div>
-          <div class="row is-new"><Icon name="raycast:plus" /><span class="row__title">New Tab</span></div>
+          <div class="row is-new"><span class="row__plus"><ArxSymbol name="plus" weight="medium" /></span><span class="row__title">New Tab</span></div>
 
           <TransitionGroup name="tabs" tag="div" class="rows">
           <template v-for="id in space.open" :key="id">
@@ -130,13 +144,13 @@ function rows(items: ArxItem[], depth = 0): Row[] {
               }"
               :data-arx="`tab:${id}`"
             >
-              <span class="row__icon"><ArxFavicon :icon="world.tabs[id]!.icon" /><i v-if="world.tabs[id]!.webkit"><Icon name="raycast:compass" /></i></span>
+              <span class="row__icon"><ArxFavicon :icon="world.tabs[id]!.icon" /><i v-if="world.tabs[id]!.webkit"><ArxSymbol name="safari.fill" /></i></span>
               <span class="row__text">
                 <span class="row__title">{{ world.tabs[id]!.title }}</span>
                 <small v-if="world.tabs[id]!.local">{{ world.tabs[id]!.url }}</small>
               </span>
               <ArxSpeaker :world="world" :id="id" />
-              <Icon v-if="world.hovered === `tab:${id}`" class="row__close" name="raycast:xmark" :data-arx="`close:${id}`" />
+              <span v-if="world.hovered === `tab:${id}`" class="row__close" :data-arx="`close:${id}`"><i /><i /></span>
             </div>
           </template>
           </TransitionGroup>
@@ -144,25 +158,24 @@ function rows(items: ArxItem[], depth = 0): Row[] {
       </div>
     </div>
 
-    <div class="switcher">
+    <div class="footer">
       <!-- While files download, the Library button is a downloads button: water fills its tile,
            then a check shows as the last one finishes. -->
-      <span v-if="world.downloading" class="switcher__downloads" :class="{ 'is-done': world.downloading.done }" data-arx="library">
-        <i class="switcher__water" :style="{ height: `${Math.max(world.downloading.level, .08) * 100}%` }"><b /></i>
-        <Icon v-if="world.downloading.done" name="raycast:check-circle" />
-        <Icon v-else name="raycast:download" />
+      <span v-if="world.downloading" class="footer__downloads" :class="{ 'is-done': world.downloading.done }" data-arx="library">
+        <i class="footer__water" :style="{ height: `${Math.max(world.downloading.level, .08) * 100}%` }"><b /></i>
+        <ArxSymbol :name="world.downloading.done ? 'checkmark.circle' : 'arrow.down.circle'" weight="medium" />
       </span>
-      <Icon v-else class="switcher__library" name="raycast:tray" data-arx="library" />
-      <span class="switcher__spaces">
+      <span v-else class="footer__library" data-arx="library"><ArxSymbol name="archivebox" weight="medium" /></span>
+      <span class="footer__spaces">
         <span
           v-for="(space, index) in world.spaces"
           :key="space.id"
-          class="switcher__space"
+          class="footer__space"
           :class="{ 'is-on': Math.round(world.space) === index }"
           :data-arx="`space:${space.id}`"
-        ><Icon :name="`raycast:${space.icon}`" /></span>
+        ><ArxSymbol :name="space.icon" weight="medium" /></span>
       </span>
-      <Icon class="switcher__new" name="raycast:plus" />
+      <span class="footer__new"><ArxSymbol name="plus" weight="medium" /></span>
     </div>
   </aside>
 </template>
@@ -173,9 +186,10 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  width: 280px;
+  width: 286px;
   color: var(--arx-text);
-  transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .3s;
+  /* Hiding and showing the sidebar is a quarter of a second, smooth. */
+  transition: transform .24s cubic-bezier(.4, 0, .2, 1), opacity .2s;
 }
 
 .toolbar {
@@ -186,6 +200,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   padding: 0 8px 0 12px;
 }
 
+/* The window's own buttons: 14 points across, 22 from one to the next. */
 .lights {
   display: flex;
   gap: 8px;
@@ -193,8 +208,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
 }
 
 .lights i {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #ff5f57;
   box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12);
@@ -208,42 +223,44 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   place-items: center;
   width: 28px;
   height: 28px;
-  font-size: 16px;
+  border-radius: 7.84px;
   color: var(--arx-secondary);
+  font-size: 16px;
 }
 
 .tool.is-dim {
-  opacity: .45;
+  opacity: .35;
 }
 
+/* The profile's badge: its face and its name. */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: 0 auto 0 2px;
-  max-width: 72px;
+  height: 24px;
+  min-width: 48px;
+  max-width: 140px;
+  margin-right: auto;
+  padding: 0 8px 0 6px;
   overflow: hidden;
   color: var(--arx-secondary);
   font-size: 12px;
-  font-weight: 500;
   white-space: nowrap;
-}
-
-.badge :deep(svg) {
-  flex: none;
-  width: 13px;
 }
 
 .address {
   display: flex;
+  flex: none;
   align-items: center;
-  height: 34px;
+  height: 36px;
   margin: 0 8px;
-  padding: 0 10px;
-  border-radius: 9.5px;
+  padding: 0 4px 0 10px;
+  border-radius: 12.32px;
   background: var(--arx-control);
   box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+  color: color-mix(in srgb, var(--arx-text) 85%, transparent);
   font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -260,9 +277,257 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   font-weight: 500;
 }
 
-.address__actions .is-reading,
-.address__actions .is-copied {
+.address__placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--arx-text) 55%, transparent);
+}
+
+.address__placeholder .arx-symbol {
+  font-size: 12px;
+}
+
+/* Reading mode, Copy Link and the site menu: 28-point buttons, 26 from one to the next. */
+.address__actions {
+  display: inline-flex;
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--arx-secondary);
+  font-size: 15px;
+}
+
+.address__actions > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.address__actions > span + span {
+  margin-left: -2px;
+}
+
+.address__actions .is-reading {
   color: var(--arx-accent);
+}
+
+.pager {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.pages {
+  display: flex;
+  height: 100%;
+  transition: transform .5s cubic-bezier(.25, .8, .25, 1);
+}
+
+.page {
+  flex: none;
+  width: 286px;
+  padding: 8px 8px 0;
+}
+
+.favorites {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 12.32px;
+  background: var(--arx-control);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+  transition: background .12s ease-out;
+}
+
+/* The open Favorite: the selection's fill and a thin ring in its site's color. */
+.tile.is-selected {
+  background: var(--arx-selected-tile);
+  box-shadow: inset 0 0 0 1px var(--ring, color-mix(in srgb, var(--arx-text) 30%, transparent));
+}
+
+.tile.is-lifted {
+  opacity: .25;
+}
+
+.favorites-empty {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 13px 19px;
+  border-radius: 12.32px;
+  border: 1px dashed color-mix(in srgb, var(--arx-secondary) 45%, transparent);
+  color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* A drag over the card only adds the accent highlight; its size stays. */
+.favorites-empty.is-targeted {
+  border-style: solid;
+  border-color: var(--arx-accent);
+  box-shadow: inset 0 0 0 .5px var(--arx-accent);
+  background: color-mix(in srgb, var(--arx-accent) 8%, transparent);
+}
+
+.favorites-empty.is-targeted > :not(i) {
+  opacity: .55;
+}
+
+.favorites-empty__star {
+  margin-bottom: 2px;
+  color: var(--arx-accent);
+  font-size: 18px;
+}
+
+.favorites-empty strong {
+  color: var(--arx-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.favorites-empty__dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 9px;
+}
+
+.space-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-bottom: 4px;
+  padding: 0 6px 0 10px;
+  border-radius: 12px;
+  color: var(--arx-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.space-header.is-hovered {
+  background: var(--arx-hover);
+}
+
+.space-header__icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  font-size: 11px;
+}
+
+/* The space's menu shows only under the pointer. */
+.space-header__more {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  font-size: 13px;
+  opacity: 0;
+}
+
+.space-header.is-hovered .space-header__more {
+  opacity: 1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-bottom: 5px;
+  padding: 0 6px 0 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  transition: background .12s ease-out, box-shadow .12s ease-out, opacity .2s;
+}
+
+/* Rows move on a short spring that settles fast with a hint of overshoot: a new row grows
+   in while the rows below make room, and a closed one folds away. */
+.tabs-enter-active,
+.tabs-leave-active {
+  overflow: hidden;
+  transition: height .3s cubic-bezier(.3, 1.08, .4, 1), margin-bottom .3s cubic-bezier(.3, 1.08, .4, 1), opacity .2s;
+}
+
+.tabs-enter-from,
+.tabs-leave-to {
+  height: 0;
+  margin-bottom: 0;
+  opacity: 0;
+}
+
+.row.is-hovered {
+  background: var(--arx-row-hover);
+}
+
+/* Raised: the selection's fill with a close shadow, and a hairline since the chrome is see-through. */
+.row.is-selected {
+  background: var(--arx-selected);
+  box-shadow: inset 0 0 0 .5px var(--arx-selected-edge), 0 1px 2.5px rgb(0 0 0 / .12);
+}
+
+.row.is-dragged {
+  opacity: .35;
+}
+
+.row.is-folder {
+  font-weight: 500;
+}
+
+.row.is-new {
+  color: var(--arx-secondary);
+}
+
+.row__plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
+}
+
+/* A tab on this computer: construction tape around its row, and its host under its title. */
+.row.is-local {
+  height: 38px;
+  outline: 2.5px dashed #f2c500;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2.5px #1c1c1c;
+  font-weight: 600;
+}
+
+.row.is-split {
+  gap: 4px;
+  padding: 0 3px;
+}
+
+.split-half {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--arx-text) 6%, transparent);
 }
 
 .row__icon {
@@ -271,39 +536,55 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   flex: none;
 }
 
-/* Shown in WebKit: a small compass on the tab's icon. */
+/* Shown in WebKit: a small compass at the corner of the tab's icon, white on blue, on a
+   backing in the window's color. */
 .row__icon i {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: -3px;
+  bottom: -3px;
   display: grid;
   place-items: center;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
-  background: #1e90ff;
-  color: #fff;
+  border-radius: 2.5px;
+  background: var(--arx-window-top);
+  color: #0a84ff;
+  font-size: 8.2px;
 }
 
-.row__icon i :deep(svg) {
-  width: 8px;
-  height: 8px;
+.row__icon i::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: #fff;
 }
 
-.folder-icon {
-  transition: fill .3s;
+.row__icon i .arx-symbol {
+  position: relative;
 }
 
-.address__actions {
-  display: inline-flex;
-  gap: 10px;
-  margin-left: auto;
-  padding-left: 8px;
+.row__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.row > .row__title {
+  flex: 1;
+}
+
+.row__text small {
   color: var(--arx-secondary);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.1;
 }
 
-.address__actions :deep(svg) {
-  width: 13px;
+.row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row__rename {
@@ -327,228 +608,46 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   animation: blink 1s steps(1) infinite;
 }
 
+/* Close, under the pointer only: two capsules crossed. */
 .row__close {
+  position: relative;
   flex: none;
-  width: 12px;
+  width: 22px;
+  height: 22px;
+  margin-left: -4px;
   color: var(--arx-secondary);
 }
 
-.tile.is-lifted {
-  opacity: .25;
+.row__close i {
+  position: absolute;
+  top: 10.25px;
+  left: 5.5px;
+  width: 11px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.row__close i + i {
+  transform: rotate(-45deg);
 }
 
 @keyframes blink {
   50% { opacity: 0; }
 }
 
-.pager {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-}
-
-.pages {
-  display: flex;
-  height: 100%;
-  transition: transform .5s cubic-bezier(.25, .8, .25, 1);
-}
-
-.page {
-  flex: none;
-  width: 280px;
-  padding: 8px 8px 0;
-}
-
-.favorites {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-
-.tile {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  border-radius: 12.3px;
-  background: var(--arx-control);
-  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
-  transition: background .2s;
-}
-
-.tile.is-selected {
-  background: var(--arx-selected);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--arx-text) 18%, transparent), 0 1px 2px rgb(0 0 0 / .1);
-}
-
-.favorites-empty {
-  display: grid;
-  place-items: center;
-  gap: 2px;
-  height: 92px;
-  margin-bottom: 8px;
-  padding: 10px;
-  border: 1px dashed color-mix(in srgb, var(--arx-secondary) 45%, transparent);
-  border-radius: 12px;
-  color: var(--arx-secondary);
-  font-size: 12px;
-  text-align: center;
-}
-
-/* A drag over the card only adds the accent highlight; its size stays. */
-.favorites-empty.is-targeted {
-  border: 1px solid var(--arx-accent);
-  box-shadow: inset 0 0 0 .5px var(--arx-accent);
-  background: color-mix(in srgb, var(--arx-accent) 8%, transparent);
-}
-
-.favorites-empty strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--arx-text);
-}
-
-.space-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 6px;
-  color: var(--arx-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.space-header :deep(svg) {
-  width: 14px;
-}
-
-.space-header__more {
-  margin-left: auto;
-  opacity: .7;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  margin-bottom: 2px;
-  padding: 0 10px;
-  border-radius: 9.5px;
-  font-size: 13px;
-  transition: background .18s, box-shadow .18s, opacity .2s;
-}
-
-/* Tabs move into place (a third of a second): a new row grows in while the rows below
-   make room, and a closed one folds away. */
-.tabs-enter-active,
-.tabs-leave-active {
-  overflow: hidden;
-  transition: height .33s cubic-bezier(.3, .7, .2, 1), margin-bottom .33s cubic-bezier(.3, .7, .2, 1), opacity .25s;
-}
-
-.tabs-enter-from,
-.tabs-leave-to {
-  height: 0;
-  margin-bottom: 0;
-  opacity: 0;
-}
-
-.row.is-hovered {
-  background: var(--arx-hover);
-}
-
-.row.is-selected {
-  background: var(--arx-selected);
-  box-shadow: 0 1px 2px rgb(0 0 0 / .1);
-}
-
-.row.is-dragged {
-  opacity: .35;
-}
-
-.row.is-folder {
-  font-weight: 500;
-}
-
-.row.is-new {
-  color: var(--arx-secondary);
-  opacity: .75;
-}
-
-.row.is-local {
-  height: 38px;
-  outline: 2.5px dashed #f2c500;
-  outline-offset: -2px;
-  background-image: repeating-linear-gradient(-45deg, transparent 0 6px, transparent 6px 12px);
-  box-shadow: inset 0 0 0 2.5px #1c1c1c;
-}
-
-.row.is-split {
-  gap: 4px;
-  padding: 0 3px;
-}
-
-.split-half {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--arx-text) 5%, transparent);
-}
-
-.row__text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.row > .row__title {
-  flex: 1;
-}
-
-.row__text small {
-  color: var(--arx-secondary);
-  font-size: 10.5px;
-  line-height: 1.1;
-}
-
-.row__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Outlined in the space's color, filled faintly while closed. */
-.folder-icon {
-  flex: none;
-  width: 18px;
-  height: 15px;
-  fill: color-mix(in srgb, var(--arx-folder) 26%, transparent);
-  stroke: var(--arx-folder);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.folder-icon.is-open {
-  fill: transparent;
-}
-
+/* The line between pinned and open tabs, with Clear at its end. */
 .divider {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 16px;
-  margin: 6px 0 8px;
-  padding: 0 6px;
+  margin: 5px 0 10px;
+  padding: 0 10px;
   color: var(--arx-secondary);
   font-size: 11px;
+  font-weight: 500;
 }
 
 .divider i {
@@ -563,29 +662,45 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   gap: 4px;
 }
 
-.switcher {
+.footer {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 10px 2px 14px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
   color: var(--arx-secondary);
+  font-size: 14px;
 }
 
-/* The downloads button: water rises in a rounded tile behind the downloads symbol. */
-.switcher__downloads {
-  position: relative;
+.footer__library {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.footer__new {
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
+}
+
+/* The downloads button: water rises in a rounded tile behind the downloads symbol. */
+.footer__downloads {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   overflow: hidden;
   border-radius: 7px;
   background: color-mix(in srgb, var(--arx-accent) 18%, transparent);
   color: var(--arx-text);
 }
 
-.switcher__water {
+.footer__water {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -595,7 +710,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
 }
 
 /* The surface: a soft wave that drifts across the top of the water. */
-.switcher__water b {
+.footer__water b {
   position: absolute;
   top: -3px;
   left: -26px;
@@ -605,48 +720,38 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   animation: wave 1.6s linear infinite;
 }
 
-.switcher__downloads.is-done .switcher__water b {
+.footer__downloads.is-done .footer__water b {
   display: none;
 }
 
-.switcher__downloads :deep(svg) {
+.footer__downloads .arx-symbol {
   position: relative;
-  width: 15px;
-  height: 15px;
 }
 
 @keyframes wave {
   to { transform: translateX(13px); }
 }
 
-
-
-.switcher :deep(svg) {
-  width: 16px;
-  height: 16px;
-}
-
-.switcher__spaces {
+/* The space picker: a 26-point cell per space, the current one at full strength. */
+.footer__spaces {
   display: flex;
   flex: 1;
   justify-content: center;
-  gap: 4px;
+  gap: 12px;
 }
 
-.switcher__space {
+.footer__space {
   display: grid;
   place-items: center;
-  width: 34px;
+  width: 26px;
   height: 26px;
   color: var(--arx-text);
-  opacity: .42;
+  font-size: 12px;
+  opacity: .45;
   transition: opacity .25s;
 }
 
-.switcher__space.is-on {
+.footer__space.is-on {
   opacity: 1;
 }
-
-.row__icon i :deep(.iconify) { font-size: 8px; }
-
 </style>
