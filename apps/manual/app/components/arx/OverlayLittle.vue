@@ -17,6 +17,7 @@ const floats = computed(() => props.item.floats !== false)
 <template>
   <section
     class="little"
+    :class="{ 'is-in-place': item.inPlace }"
     :style="{ left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` }"
     data-arx="little-arx"
   >
@@ -38,6 +39,8 @@ const floats = computed(() => props.item.floats !== false)
       </span>
     </header>
     <div class="little__page"><ArxPage :tab="world.tabs[item.tab]!" /></div>
+    <!-- A sidebar tab dragged over it would move into it on drop (setDropHighlight). -->
+    <i v-if="item.dropTarget" class="little__drop" />
   </section>
 </template>
 
@@ -240,5 +243,26 @@ const floats = computed(() => props.item.floats !== false)
 
 @keyframes little-in {
   from { opacity: 0; transform: scale(.95); }
+}
+
+/* Where its bar or a torn-off tab's window already was, it doesn't open like a new window. */
+.little.is-in-place {
+  animation: none;
+}
+
+/* The drop target's light: the system accent as a 3-point border and a 12% wash over the
+   whole window, at its corners. */
+.little__drop {
+  --system-accent: rgb(0 122 255);
+
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--system-accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--system-accent) 12%, transparent);
+}
+
+:root[data-theme="dark"] .little__drop {
+  --system-accent: rgb(10 132 255);
 }
 </style>

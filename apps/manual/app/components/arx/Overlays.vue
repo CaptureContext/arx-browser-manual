@@ -82,6 +82,8 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
       </div>
 
       <ArxOverlayLittle v-else-if="item.kind === 'little'" :world="world" :item="item" />
+      <ArxOverlayLauncher v-else-if="item.kind === 'launcher'" :item="item" />
+      <ArxOverlayTearOff v-else-if="item.kind === 'tearoff'" :world="world" :item="item" />
 
       <!-- Picture in picture -->
       <section v-else-if="item.kind === 'pip'" class="pip" :style="box(item.x, item.y, item.w, item.h)" data-arx="pip">
@@ -142,6 +144,9 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
       </section>
 
       <ArxOverlayDeviceCapture v-else-if="item.kind === 'devicecapture'" :item="item" />
+
+      <!-- Another Arx window -->
+      <ArxOverlayWindow v-else-if="item.kind === 'window'" :world="world" :item="item" />
 
     </template>
   </div>
