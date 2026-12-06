@@ -28,9 +28,13 @@ export default defineArxScene({
     world.settings = null
     await wait(600)
     await click('link:download')
-    show(world, { kind: 'download', file: 'Web browser.pdf', folder: 'Desktop' })
-    await wait(1800)
-    hide(world, 'download')
+    // The Library button turns into the downloads button, fills, and shows its check.
+    world.downloading = { level: .3, done: false }
+    await wait(500)
+    world.downloading.level = 1
+    world.downloading.done = true
+    await wait(1300)
+    world.downloading = null
     await key('⌘ ,')
     world.settings = settings
     await wait(700)

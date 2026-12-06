@@ -83,6 +83,30 @@ const days = computed(() => {
       </div>
       </div>
     </section>
+    <section v-else-if="library.section === 'downloads'" class="library__list">
+      <div class="library__field" data-arx="library:search">
+        <Icon name="raycast:magnifying-glass" />
+        <span class="library__placeholder">Search Downloads...</span>
+      </div>
+      <p class="library__group">Today</p>
+      <div class="library__rows">
+        <div v-for="item in library.downloads ?? []" :key="item.name" class="library__row" :data-arx="`download:${item.name}`">
+          <!-- While it runs, the file's icon shrinks into a ring of its progress; a finish fills
+               the ring and shows a check for a moment. -->
+          <span class="library__file" :class="{ 'is-running': item.progress !== null || item.done }">
+            <Icon name="raycast:blank-document" />
+            <svg v-if="item.progress !== null || item.done" viewBox="0 0 36 36" class="library__ring">
+              <circle cx="18" cy="18" r="15" class="library__track" />
+              <circle cx="18" cy="18" r="15" pathLength="1" class="library__progress" :style="{ strokeDashoffset: 1 - (item.done ? 1 : item.progress ?? 0) }" />
+            </svg>
+            <i v-if="item.done" class="library__check"><Icon name="raycast:check" /></i>
+          </span>
+          <span class="library__titles"><b>{{ item.name }}</b><small>{{ item.detail }}</small></span>
+          <span v-if="item.progress !== null && !item.done" class="library__action">Cancel</span>
+          <span v-else class="library__action">Show in Finder</span>
+        </div>
+      </div>
+    </section>
     <section v-else-if="library.section === 'media'" class="library__list">
       <p class="library__group">Playing</p>
       <div v-for="id in library.media ?? []" :key="id" class="library__row" :class="{ 'is-hovered': world.hovered === `media:${id}` }" :data-arx="`media:${id}`">
@@ -294,6 +318,80 @@ const days = computed(() => {
   color: #fff;
   font-size: 12px;
   font-weight: 600;
+}
+
+.library__file {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--arx-secondary);
+}
+
+.library__file > :first-child {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+  transition: width .25s, height .25s, font-size .25s;
+}
+
+.library__file.is-running > :first-child {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.library__file svg.library__ring {
+  position: absolute;
+  inset: 0;
+  width: 36px;
+  rotate: -90deg;
+}
+
+.library__track,
+.library__progress {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.library__track {
+  stroke: var(--arx-hairline-strong);
+}
+
+.library__progress {
+  stroke: var(--arx-accent);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .5s cubic-bezier(.3, .7, .2, 1);
+}
+
+.library__check {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--arx-accent);
+  color: #fff;
+}
+
+.library__check :deep(svg) {
+  width: 9px;
+}
+
+.library__action {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--arx-text) 7%, transparent);
+  color: var(--arx-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .library__empty {

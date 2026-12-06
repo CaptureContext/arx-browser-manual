@@ -45,7 +45,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
       <span v-if="address" class="address__actions">
         <Icon v-if="world.reader" name="raycast:blank-document" class="is-reading" data-arx="reader-button" />
         <Icon v-else-if="world.readerButton" name="raycast:blank-document" data-arx="reader-button" />
-        <Icon name="raycast:link" />
+        <Icon v-if="world.copiedUrl" name="raycast:check" class="is-copied" data-arx="copy-url" />
+        <Icon v-else name="raycast:link" data-arx="copy-url" />
         <Icon name="raycast:switch" data-arx="site-info" />
       </span>
     </div>
@@ -53,7 +54,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
     <div class="pager">
       <div class="pages" :style="{ transform: `translateX(${-world.space * 280}px)` }">
         <section v-for="space in world.spaces" :key="space.id" class="page" :style="accent(space)" :data-arx="`page:${space.id}`">
-          <div v-if="space.favorites.length" class="favorites" :class="{ 'is-pair': space.favorites.length === 2, 'is-one': space.favorites.length === 1 }">
+          <div v-if="space.favorites.length" class="favorites" :style="{ gridTemplateColumns: `repeat(${Math.min(4, space.favorites.length)}, 1fr)` }">
             <span
               v-for="id in space.favorites"
               :key="id"
@@ -83,7 +84,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
               :style="{ paddingLeft: `${10 + depth * 17}px` }"
               :data-arx="`folder:${item.id}`"
             >
-              <svg class="folder-icon" viewBox="0 0 20 16" aria-hidden="true"><path d="M1.5 3.2c0-1 .8-1.7 1.7-1.7h4.1c.5 0 1 .2 1.3.6l1 1.1h7.2c.9 0 1.7.8 1.7 1.7v8.4c0 1-.8 1.7-1.7 1.7H3.2c-1 0-1.7-.8-1.7-1.7z" /></svg>
+              <svg class="folder-icon" :class="{ 'is-open': item.open }" viewBox="0 0 20 16" aria-hidden="true"><path d="M1.5 3.2c0-1 .8-1.7 1.7-1.7h4.1c.5 0 1 .2 1.3.6l1 1.1h7.2c.9 0 1.7.8 1.7 1.7v8.4c0 1-.8 1.7-1.7 1.7H3.2c-1 0-1.7-.8-1.7-1.7z" /><path d="M1.5 6.1h17" /></svg>
               <span v-if="world.renaming?.id === item.id" class="row__rename" :data-arx="`rename:${item.id}`">{{ world.renaming.text }}<i /></span>
               <span v-else class="row__title">{{ item.name }}</span>
             </div>
@@ -144,7 +145,14 @@ function rows(items: ArxItem[], depth = 0): Row[] {
     </div>
 
     <div class="switcher">
-      <Icon class="switcher__library" name="raycast:book" data-arx="library" />
+      <!-- While files download, the Library button is a downloads button: water fills its tile,
+           then a check shows as the last one finishes. -->
+      <span v-if="world.downloading" class="switcher__downloads" :class="{ 'is-done': world.downloading.done }" data-arx="library">
+        <i class="switcher__water" :style="{ height: `${Math.max(world.downloading.level, .08) * 100}%` }"><b /></i>
+        <Icon v-if="world.downloading.done" name="raycast:check-circle" />
+        <Icon v-else name="raycast:download" />
+      </span>
+      <Icon v-else class="switcher__library" name="raycast:tray" data-arx="library" />
       <span class="switcher__spaces">
         <span
           v-for="(space, index) in world.spaces"
@@ -252,7 +260,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   font-weight: 500;
 }
 
-.address__actions .is-reading {
+.address__actions .is-reading,
+.address__actions .is-copied {
   color: var(--arx-accent);
 }
 
@@ -357,8 +366,6 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   margin-bottom: 8px;
 }
 
-.favorites.is-pair { grid-template-columns: repeat(2, 1fr); }
-.favorites.is-one { grid-template-columns: 1fr; }
 
 .tile {
   display: grid;
@@ -407,7 +414,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 4px 0 6px;
+  padding: 0 6px;
   color: var(--arx-secondary);
   font-size: 12px;
   font-weight: 500;
@@ -518,11 +525,19 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   white-space: nowrap;
 }
 
+/* Outlined in the space's color, filled faintly while closed. */
 .folder-icon {
   flex: none;
   width: 18px;
   height: 15px;
-  fill: var(--arx-folder);
+  fill: color-mix(in srgb, var(--arx-folder) 26%, transparent);
+  stroke: var(--arx-folder);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.folder-icon.is-open {
+  fill: transparent;
 }
 
 .divider {
@@ -530,7 +545,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   align-items: center;
   gap: 10px;
   height: 16px;
-  margin: 8px 0;
+  margin: 6px 0 8px;
   padding: 0 6px;
   color: var(--arx-secondary);
   font-size: 11px;
@@ -551,10 +566,60 @@ function rows(items: ArxItem[], depth = 0): Row[] {
 .switcher {
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 8px 4px 14px;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px 2px 14px;
   color: var(--arx-secondary);
 }
+
+/* The downloads button: water rises in a rounded tile behind the downloads symbol. */
+.switcher__downloads {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--arx-accent) 18%, transparent);
+  color: var(--arx-text);
+}
+
+.switcher__water {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(color-mix(in srgb, var(--arx-accent) 34%, transparent), color-mix(in srgb, var(--arx-accent) 46%, transparent));
+  transition: height .6s cubic-bezier(.3, .7, .2, 1);
+}
+
+/* The surface: a soft wave that drifts across the top of the water. */
+.switcher__water b {
+  position: absolute;
+  top: -3px;
+  left: -26px;
+  width: 78px;
+  height: 6px;
+  background: radial-gradient(7px 3px at 50% 100%, color-mix(in srgb, var(--arx-accent) 34%, transparent) 98%, transparent) 0 0 / 13px 6px repeat-x;
+  animation: wave 1.6s linear infinite;
+}
+
+.switcher__downloads.is-done .switcher__water b {
+  display: none;
+}
+
+.switcher__downloads :deep(svg) {
+  position: relative;
+  width: 15px;
+  height: 15px;
+}
+
+@keyframes wave {
+  to { transform: translateX(13px); }
+}
+
+
 
 .switcher :deep(svg) {
   width: 16px;
@@ -571,9 +636,10 @@ function rows(items: ArxItem[], depth = 0): Row[] {
 .switcher__space {
   display: grid;
   place-items: center;
-  width: 38px;
+  width: 34px;
   height: 26px;
-  opacity: .45;
+  color: var(--arx-text);
+  opacity: .42;
   transition: opacity .25s;
 }
 

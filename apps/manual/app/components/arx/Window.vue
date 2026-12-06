@@ -10,7 +10,7 @@ const root = ref<HTMLElement>()
 const space = computed(() => props.world.spaces[Math.round(props.world.space)]!)
 const selected = computed(() => selectedIn(props.world, space.value))
 const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 8 : 286)
-const right = computed(() => props.world.chat ? props.world.chat.width + 16 : 8)
+const right = computed(() => props.world.chat ? props.world.chat.width + 8 : 8)
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
 // and clamped to the ends, placed so the selected row is level with the arrow.
@@ -19,10 +19,12 @@ function historyListStart(list: HistoryList) {
   if (list.rows.length <= 5) return 0
   return Math.min(Math.max(list.selected - 2, 0), list.rows.length - 5)
 }
+// Rows are 36 points with a point between them, in a list 4 points in from its edge.
+const HISTORY_ROW = 37
 function historyListStyle(list: HistoryList) {
   const shown = Math.min(list.rows.length, 5)
-  const above = 4 + (list.selected - historyListStart(list)) * 42 + 20
-  return { top: '50%', height: `${8 + shown * 42 - 2}px`, marginTop: `${-above}px` }
+  const above = 4 + (list.selected - historyListStart(list)) * HISTORY_ROW + 18
+  return { top: '50%', height: `${8 + shown * HISTORY_ROW - 1}px`, marginTop: `${-above}px` }
 }
 
 // Reading mode's themes (ReaderAppearance in arx-browser): background and text.
@@ -162,11 +164,12 @@ watch(() => props.world.card, async (card) => {
         </div>
         <div v-if="world.dropZone" class="drop-zone" />
         <template v-if="world.backSwipe">
-          <span class="back-arrow" :class="{ 'is-armed': world.backSwipe.progress >= 1 || world.backSwipe.list }" :style="{ transform: `translateX(${world.backSwipe.list ? 70 : world.backSwipe.progress * 70}px)`, opacity: world.backSwipe.list ? 1 : Math.min(1, world.backSwipe.progress * 1.6) }">
-            <Icon name="raycast:arrow-left" />
+          <span class="back-arrow" :class="{ 'is-armed': world.backSwipe.progress >= 1 || world.backSwipe.list }" :style="{ opacity: world.backSwipe.list ? 1 : Math.min(1, world.backSwipe.progress * 2.5) }">
+            <svg v-if="world.backSwipe.progress < 1 && !world.backSwipe.list" class="back-arrow__ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" pathLength="1" :style="{ strokeDashoffset: 1 - world.backSwipe.progress }" /></svg>
+            <span class="back-arrow__circle"><Icon name="raycast:arrow-left" /></span>
           </span>
           <div v-if="world.backSwipe.list" class="history-list" :style="historyListStyle(world.backSwipe.list)">
-            <div class="history-list__column" :style="{ transform: `translateY(${-historyListStart(world.backSwipe.list) * 42}px)` }">
+            <div class="history-list__column" :style="{ transform: `translateY(${-historyListStart(world.backSwipe.list) * HISTORY_ROW}px)` }">
               <span
                 v-for="(row, index) in world.backSwipe.list.rows"
                 :key="row.title"
@@ -182,7 +185,7 @@ watch(() => props.world.card, async (card) => {
         <div
           v-if="world.peek?.open"
           class="peek"
-          :style="{ transformOrigin: `${world.peek.origin[0] - left - 46}px ${world.peek.origin[1] - 40}px` }"
+          :style="{ transformOrigin: `${world.peek.origin[0] - left - 56}px ${world.peek.origin[1] - 8}px` }"
           data-arx="peek"
         >
           <div class="peek__card"><ArxPage :tab="world.tabs[world.peek.tab]!" /></div>
@@ -239,7 +242,7 @@ watch(() => props.world.card, async (card) => {
     <ArxOverlays :world="world" :overlays="world.overlays" />
     <ArxMenu v-if="world.menu" :menu="world.menu" />
     <Transition name="fade">
-      <div v-if="world.toast" class="toast"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span></div>
+      <div v-if="world.toast" class="toast" :style="{ right: `${right + 8}px` }"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span><i v-else class="toast__share"><Icon name="raycast:upload" /></i></div>
     </Transition>
 
     <div v-if="world.drag && !world.tileDrag" class="ghost" :style="{ left: `${world.drag.x - 40}px`, top: `${world.drag.y - 17}px` }">
@@ -264,13 +267,23 @@ watch(() => props.world.card, async (card) => {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The window's color: a tint that can thin out to let what's behind the window show,
-   blurred, and eases when the tint follows another page. */
+/* The window's material: the desktop's wallpaper, blurred, showing through the window's
+   tint, under a layer of film grain, as the website's live preview draws it. The tint can
+   thin out to let what's behind the window show, and eases when it follows another page. */
 .tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, var(--arx-window-top), var(--arx-window-bottom));
+  background: var(--arx-wallpaper), var(--arx-window-base);
   transition: opacity .15s linear;
+}
+
+.tint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  opacity: var(--arx-grain-opacity);
 }
 
 /* A tint of its own fades in over the default one, so nothing behind shows through meanwhile. */
@@ -793,12 +806,15 @@ watch(() => props.world.card, async (card) => {
   opacity: 0;
 }
 
+/* Over the page, the sidebar is a sheet of the window's material: the page shows through
+   it, blurred. */
 .is-floating {
   z-index: 2;
   inset: 8px auto 8px 8px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--arx-window-top), var(--arx-window-bottom));
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 18px 50px rgb(0 0 0 / .28);
+  border-radius: 10px;
+  background: var(--arx-panel);
+  box-shadow: 0 20px 60px rgb(20 10 40 / .3), 0 0 0 .5px var(--arx-hairline-strong);
+  backdrop-filter: blur(32px) saturate(1.6);
 }
 
 .zoomed {
@@ -852,11 +868,22 @@ watch(() => props.world.card, async (card) => {
 .stack {
   position: absolute;
   inset: 8px 0;
-  transition: transform .45s cubic-bezier(.2, .8, .2, 1), filter .45s;
 }
 
-.stack.is-receded {
-  transform: scale(.96);
+/* Behind a Peek the page stays where it is and dims. */
+.stack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--arx-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+}
+
+.stack.is-receded::after {
+  opacity: 1;
 }
 
 .page-card {
@@ -914,94 +941,126 @@ watch(() => props.world.card, async (card) => {
   flex: 1;
 }
 
+/* The history swipe's arrow, 20 points in from the page's edge and level with its middle: a
+   ring fills round it as the swipe goes, and it turns solid once letting go would go back. */
 .back-arrow {
   position: absolute;
+  z-index: 2;
   top: 50%;
-  left: 4px;
+  left: 20px;
+  width: 30px;
+  height: 30px;
+  translate: 0 -50%;
+}
+
+.back-arrow__circle {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: -26px;
   border-radius: 50%;
-  background: rgb(255 255 255 / .75);
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .12), 0 8px 24px rgb(0 0 0 / .18);
-  color: #1d1d1f;
-  backdrop-filter: blur(12px);
-  transition: transform .12s linear, background .2s, color .2s;
+  background: var(--arx-panel);
+  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 4px 14px rgb(0 0 0 / .14);
+  color: var(--arx-text);
+  backdrop-filter: blur(16px) saturate(1.6);
+  transition: background .15s, color .15s;
 }
 
-.back-arrow.is-armed {
-  background: rgb(10 132 255 / .9);
-  color: #fff;
+.back-arrow.is-armed .back-arrow__circle {
+  background: var(--arx-swipe-solid);
+  color: var(--arx-swipe-on-solid);
 }
 
-.back-arrow :deep(svg) {
-  width: 22px;
+.back-arrow__circle :deep(svg) {
+  width: 16px;
 }
 
-/* The history list (DEV-1276): five rows at most, the selected one level with the arrow. */
+.back-arrow__ring {
+  position: absolute;
+  inset: -4px;
+  width: 38px;
+  height: 38px;
+  overflow: visible;
+  rotate: -90deg;
+}
+
+.back-arrow__ring circle {
+  fill: none;
+  stroke: var(--arx-swipe-solid);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+/* The history list (DEV-1276), beside the arrow: five rows at most, the selected one level
+   with it, on the panels' glass. */
 .history-list {
   position: absolute;
-  left: 134px;
-  width: 260px;
+  z-index: 2;
+  left: 60px;
+  width: 216px;
   overflow: hidden;
   padding: 4px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / .82);
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 8px 48px rgb(0 0 0 / .25);
-  backdrop-filter: blur(20px);
-  animation: fade-in .22s;
+  border-radius: 12px;
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(30px) saturate(1.7);
+  transform-origin: 0 50%;
+  animation: list-in .22s cubic-bezier(.2, .9, .3, 1.1);
   transition: margin-top .22s cubic-bezier(.2, .9, .25, 1);
+}
+
+@keyframes list-in {
+  from { opacity: 0; transform: scale(.9); }
 }
 
 .history-list__column {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   transition: transform .22s cubic-bezier(.2, .9, .25, 1);
 }
 
 .history-list__row {
   display: grid;
-  grid-template-columns: 26px 1fr;
-  grid-template-rows: 16px 13px;
-  column-gap: 6px;
+  grid-template-columns: 14px 1fr;
+  grid-template-rows: 14px 12px;
+  column-gap: 9px;
   align-content: center;
-  height: 40px;
-  padding: 0 10.5px 0 6px;
-  border-radius: 10px;
-  color: rgb(39 34 57 / .85);
-  transition: background .22s, box-shadow .22s;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--arx-text);
+  transition: background .12s;
 }
 
 .history-list__row :deep(svg) {
   grid-row: span 2;
   width: 14px;
   place-self: center;
-  color: rgb(39 34 57 / .52);
+  color: var(--arx-secondary);
 }
 
 .history-list__row b {
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .history-list__row small {
   overflow: hidden;
-  color: rgb(39 34 57 / .52);
-  font-size: 11px;
-  line-height: 13px;
+  color: var(--arx-secondary);
+  font-size: 10px;
+  line-height: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .history-list__row.is-on {
-  background: rgb(0 0 0 / .08);
-  box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .06);
+  background: var(--arx-well);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
 }
 
 .drop-zone {
@@ -1013,56 +1072,86 @@ watch(() => props.world.card, async (card) => {
   animation: fade-in .2s;
 }
 
+/* Peek: a card over the dimmed page, 56 points in from its left, with its buttons in a
+   column of that width on the right. */
 .peek {
   position: absolute;
-  inset: 40px 46px;
+  inset: 8px 0 8px 56px;
 }
 
 .peek__card {
   position: absolute;
-  inset: 0;
+  inset: 0 56px 0 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 16px 40px rgb(0 0 0 / .3), 0 0 0 .5px rgb(0 0 0 / .1);
+  box-shadow: 0 24px 60px rgb(20 10 40 / .32), 0 0 0 .5px var(--arx-hairline-strong);
 }
 
 .peek__controls {
   position: absolute;
-  top: 0;
-  right: -42px;
+  top: 20px;
+  right: 0;
   display: grid;
-  gap: 10px;
+  justify-items: center;
+  gap: 8px;
+  width: 56px;
 }
 
 .peek__controls > span {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 2px 6px rgb(0 0 0 / .12);
+  width: 30px;
+  height: 30px;
+  border-radius: 8.5px;
+  background: var(--arx-panel);
+  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 2px 8px rgb(0 0 0 / .14);
   color: var(--arx-text);
+  backdrop-filter: blur(20px) saturate(1.6);
 }
 
 .peek__controls :deep(svg) {
   width: 14px;
 }
 
+/* A toast at the window's top-right corner, on glass: what was copied, with Share or the
+   toast's own action. */
 .toast {
   position: absolute;
-  top: 54px;
-  right: 22px;
+  z-index: 4;
+  top: 16px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 8px 14px;
+  max-width: 300px;
+  min-height: 38px;
+  padding: 6px 6px 6px 14px;
   border-radius: 12px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 8px 24px rgb(0 0 0 / .14);
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
   color: var(--arx-text);
-  font-size: 13px;
+  font-size: 12.5px;
+  backdrop-filter: blur(36px) saturate(1.7);
+}
+
+.toast b {
+  font-weight: 600;
+}
+
+.toast__share {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--arx-glass);
+  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 1px 2px rgb(0 0 0 / .1);
+  color: var(--arx-secondary);
+}
+
+.toast__share :deep(svg) {
+  width: 13px;
 }
 
 .toast span {

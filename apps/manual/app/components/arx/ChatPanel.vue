@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ArxWorld } from '~/utils/arxModel'
 
-// The chat panel beside the page: a card in the window's tint with glassy square
-// buttons, the conversation, and the message box with the provider chip.
+// The chat panel beside the page: a sidebar the window's full height, in its tint and
+// film grain, with glassy square buttons, the conversation, and the message box with the
+// provider chip. While an answer comes, a dotted orb beside a shimmering "Thinking…".
 // `embedded` draws it as a page, for a chat opened in a tab.
 const props = defineProps<{ chat: NonNullable<ArxWorld['chat']>, embedded?: boolean }>()
 
@@ -42,7 +43,10 @@ const empty = computed(() => props.chat.messages.length === 0)
           </component>
         </div>
       </template>
-      <p v-if="chat.thinking" class="chat__thinking"><i />Thinking…</p>
+      <p v-if="chat.thinking" class="chat__thinking">
+        <svg class="chat__orb" viewBox="-10 -10 20 20" aria-hidden="true"><circle v-for="n in 14" :key="n" :cx="Math.cos(n / 14 * Math.PI * 2) * 6.5" :cy="Math.sin(n / 14 * Math.PI * 2) * 6.5" :r="n % 2 ? 1.05 : .8" :style="{ animationDelay: `${-n * .12}s` }" /></svg>
+        <span>Thinking…</span>
+      </p>
       <p v-if="!empty && !chat.thinking" class="chat__note">This chat disappears 20 minutes after its last message, or when Arx quits. Pin it to keep it.</p>
       <div v-if="empty && chat.suggestions.length" class="chat__suggestions">
         <strong>Suggestions</strong>
@@ -73,14 +77,13 @@ const empty = computed(() => props.chat.messages.length === 0)
 <style scoped>
 .chat {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  bottom: 8px;
+  top: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
-  background: var(--arx-chat);
-  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 1px 3px rgb(0 0 0 / .08);
+  background: transparent;
+  box-shadow: -.5px 0 0 var(--arx-hairline);
   color: var(--arx-text);
   font-size: 13px;
   animation: chat-in .4s cubic-bezier(.2, .9, .25, 1);
@@ -202,13 +205,41 @@ const empty = computed(() => props.chat.messages.length === 0)
   color: var(--arx-secondary);
 }
 
-.chat__thinking i {
-  width: 12px;
-  height: 12px;
-  border: 2px solid color-mix(in srgb, var(--arx-secondary) 40%, transparent);
-  border-top-color: var(--arx-secondary);
-  border-radius: 50%;
-  animation: spin .8s linear infinite;
+/* A ring of dots that slowly morphs while the model thinks. */
+.chat__orb {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  animation: orb-turn 6s linear infinite;
+}
+
+.chat__orb circle {
+  fill: var(--arx-secondary);
+  transform-origin: 0 0;
+  animation: orb-breathe 1.7s ease-in-out infinite;
+}
+
+/* The label shimmers: a lighter band runs across it. */
+.chat__thinking span {
+  background: linear-gradient(90deg, var(--arx-secondary) 35%, var(--arx-text) 50%, var(--arx-secondary) 65%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+
+@keyframes orb-turn {
+  to { rotate: 360deg; }
+}
+
+@keyframes orb-breathe {
+  50% { scale: .72; opacity: .45; }
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
 }
 
 .chat__note {

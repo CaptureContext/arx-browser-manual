@@ -57,11 +57,12 @@ const extensions = computed(() => props.menu.extensions ?? [{ name: 'Color Picke
   position: absolute;
   top: 80px;
   left: 14px;
-  width: 330px;
-  padding: 12px;
+  width: 326px;
+  padding: 14px;
   border-radius: 16px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 18px 46px rgb(0 0 0 / .22);
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(36px) saturate(1.7);
   color: var(--arx-text);
   font-size: 13px;
   animation: pop .22s cubic-bezier(.2, .9, .3, 1.15);

@@ -11,6 +11,7 @@ import grants from './grants'
 import little_arx from './little-arx'
 import favorite_previews from './favorite-previews'
 import downloads from './downloads'
+import downloadProgress from './download-progress'
 import media from './media'
 import developer_explain from './developer-explain'
 import devtools_docking from './devtools-docking'
@@ -88,6 +89,7 @@ export const scenes: Record<string, ArxScene> = {
   'little-arx': little_arx,
   'favorite-previews': favorite_previews,
   'downloads': downloads,
+  'download-progress': downloadProgress,
   'media': media,
   'developer-explain': developer_explain,
   'devtools-docking': devtools_docking,

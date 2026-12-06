@@ -200,12 +200,17 @@ export interface ArxWorld {
   drag: { id: string, x: number, y: number } | null
   menu: ArxMenu | null
   toast: { text: string, action?: string } | null
+  /** The address bar's Copy URL button shows a check for a moment after a copy. */
+  copiedUrl?: boolean
   /** A folder whose name is being edited in place. */
   renaming: { id: string, text: string } | null
   /** Favorites being dragged: `index` is the tile that's lifted. */
   tileDrag: { index: number } | null
   /** The Library, in place of the sidebar. */
-  library: { section: 'archive' | 'media' | 'history' | null, query: string, archive: ArxArchived[], restoring: string | null, media?: string[], history?: ArxHistoryEntry[], scroll?: number } | null
+  library: { section: 'archive' | 'media' | 'history' | 'downloads' | null, query: string, archive: ArxArchived[], restoring: string | null, media?: string[], history?: ArxHistoryEntry[], downloads?: ArxDownload[], scroll?: number } | null
+  /** While files download, the Library button is a downloads button: its tile fills with water
+      to `level`, then shows a check once the last one is `done`. */
+  downloading?: { level: number, done: boolean } | null
   /** The site menu under the address bar. */
   siteMenu: ArxSiteMenu | null
   /** Capture Area: the outlined block or drawn area, and the menu beside it. */
@@ -262,6 +267,16 @@ export interface ArxWorld {
     ink: 'light' | 'dark' | null
     accent: { global: string | null, profiles: Record<string, string>, spaces: Record<string, string> }
   }
+}
+
+/** A row of the Library's Downloads: a ring of its progress round its icon while it runs. */
+export interface ArxDownload {
+  name: string
+  detail: string
+  /** 0 to 1 while it runs; `null` once it's finished. */
+  progress: number | null
+  /** Just finished: the ring is full, with a check. */
+  done?: boolean
 }
 
 export interface ArxDialogRow {
@@ -362,7 +377,7 @@ export type ArxOverlay =
       at?: [number, number]
     }
   /** The Runway: Air Traffic Control's list of profiles for a link from another app. */
-  | { kind: 'runway', x: number, y: number, link: string, rows: { profile: string, space: string, icon: string }[], selected: number }
+  | { kind: 'runway', x: number, y: number, link: string, rows: { profile: string, space: string, icon: string, incognito?: boolean }[], selected: number, compact?: boolean }
   /** Another app's window, drawn as a title and a few lines. */
   | {
       kind: 'app'
@@ -400,11 +415,10 @@ export type ArxOverlay =
   | { kind: 'finder', x: number, y: number, w: number, h: number, files: { name: string, kind: 'image' | 'csv' | 'pdf' }[], lifted?: string }
   | { kind: 'panel', title: string, items: string[], selected: number, action: string }
   | { kind: 'touchid', reason: string }
-  | { kind: 'little', x: number, y: number, w: number, h: number, tab: string, space?: string, profile?: string }
+  | { kind: 'little', x: number, y: number, w: number, h: number, tab: string, space?: string, profile?: string, /** Keep Window on Top; on unless set to false. */ floats?: boolean }
   | { kind: 'pip', x: number, y: number, w: number, h: number, title: string }
   | { kind: 'banner', text: string, action: string }
   | { kind: 'onboarding', step: 'welcome' | 'browsers' | 'review' | 'done', selected?: string, title?: string }
-  | { kind: 'download', file: string, folder: string }
 
 export interface ArxArchived {
   id: string
@@ -457,8 +471,9 @@ export interface ArxSettings {
   askWhereToSave: boolean
   fullUrl: boolean
   developerMode: boolean
-  routes: { host: string, space: string, open: string }[]
-  tester: { text: string, result: string }
+  /** Air Traffic Control's routes: the URL and how it matches, then the window and where in it. */
+  routes: { pattern: string, match: 'Domain' | 'Domain and Subdomains', window: 'Main Window' | 'Little Arx', profile?: string, space: string, focused?: boolean }[]
+  tester: { text: string, result: string, destination?: string }
   passwords: { site: string, user: string, shown: boolean }[]
   passwordQuery: string
   agents: { name: string, detail: string }[]
@@ -673,7 +688,7 @@ export function demoSettings(): ArxSettings {
     askWhereToSave: false,
     fullUrl: false,
     developerMode: false,
-    routes: [{ host: 'figma.com', space: 'Work', open: 'Tab' }],
+    routes: [{ pattern: 'figma.com', match: 'Domain and Subdomains', window: 'Main Window', space: 'Work' }],
     tester: { text: '', result: '' },
     passwords: [
       { site: 'github.com', user: 'max@capturecontext.dev', shown: false },
