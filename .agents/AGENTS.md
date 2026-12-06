@@ -9,6 +9,6 @@ This repository is the user manual for Arx, a macOS browser. It is a static Nuxt
 - **Write only what Arx does today.** The source of truth is the code in the sibling repository `../arx-browser`. Mark anything that isn't shipped as planned (`status: planned` or `::planned`) and keep `content/8.help/2.planned.md` in step with it. When a step can't be described yet, say so instead of guessing.
 - **Use Arx's own words.** The names of things come from `../arx-browser/.agents/LANGUAGE.md`, and the exact names of menus, buttons and settings come from the app's string catalog, `../arx-browser/Packages/design-system/Sources/AppUI/Resources/AppUI.xcstrings`. Quote a control by the name the app shows.
 - **Translations follow [LOCALIZATION.md](LOCALIZATION.md).** Read it before adding, changing or translating a page.
-- A page that needs a clip gets a `::recording` placeholder with a shot list until its scene is drawn.
+- A page that needs a clip gets its scene drawn in the same change. A `::recording` placeholder with a shot list is only for work in progress on a branch: none reaches `main`, and `pnpm recordings` there reports 0 planned.
 - Run `pnpm typecheck` before committing. `.claude/launch.json` starts the dev server (`manual`, `pnpm dev` on port 3100) for a preview.
 - When several sessions edit the manual at once, each works in its own worktree of this repository and reports its branch; the main checkout stays on `main`.
