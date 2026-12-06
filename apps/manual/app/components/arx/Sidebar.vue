@@ -188,7 +188,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   flex-direction: column;
   width: 286px;
   color: var(--arx-text);
-  transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .3s;
+  /* Hiding and showing the sidebar is a quarter of a second, smooth. */
+  transition: transform .24s cubic-bezier(.4, 0, .2, 1), opacity .2s;
 }
 
 .toolbar {
@@ -457,12 +458,12 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   transition: background .12s ease-out, box-shadow .12s ease-out, opacity .2s;
 }
 
-/* Tabs move into place (a third of a second): a new row grows in while the rows below
-   make room, and a closed one folds away. */
+/* Rows move on a short spring that settles fast with a hint of overshoot: a new row grows
+   in while the rows below make room, and a closed one folds away. */
 .tabs-enter-active,
 .tabs-leave-active {
   overflow: hidden;
-  transition: height .33s cubic-bezier(.3, .7, .2, 1), margin-bottom .33s cubic-bezier(.3, .7, .2, 1), opacity .25s;
+  transition: height .3s cubic-bezier(.3, 1.08, .4, 1), margin-bottom .3s cubic-bezier(.3, 1.08, .4, 1), opacity .2s;
 }
 
 .tabs-enter-from,

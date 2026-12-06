@@ -864,7 +864,7 @@ watch(() => props.world.card, async (card) => {
   position: absolute;
   top: 0;
   bottom: 0;
-  transition: left .45s cubic-bezier(.3, .7, .2, 1), right .35s cubic-bezier(.25, .8, .25, 1);
+  transition: left .24s cubic-bezier(.4, 0, .2, 1), right .35s cubic-bezier(.25, .8, .25, 1);
 }
 
 .stack {
@@ -1451,12 +1451,13 @@ watch(() => props.world.card, async (card) => {
   width: 18px;
 }
 
+/* Peek opens on a spring (a third of a second, a slight bounce) and closes on a shorter one without. */
 .peek-enter-active {
-  transition: transform .42s cubic-bezier(.2, .9, .25, 1.05), opacity .25s;
+  transition: transform .34s cubic-bezier(.3, 1.12, .4, 1), opacity .15s ease-out;
 }
 
 .peek-leave-active {
-  transition: transform .3s cubic-bezier(.4, 0, .6, 1), opacity .3s;
+  transition: transform .26s cubic-bezier(.3, .9, .4, 1), opacity .15s ease-out .1s;
 }
 
 .peek-enter-from,
