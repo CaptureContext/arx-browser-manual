@@ -13,7 +13,7 @@ export default defineArxScene({
     await wait(450)
     await type('swift', (value) => {
       world.commandBar!.query = value
-      world.commandBar!.rows = value.length > 2 ? [{ title: 'Swift.org', subtitle: 'swift.org', icon: ICON.swift, action: 'Open' }] : []
+      world.commandBar!.rows = value.length > 2 ? [{ title: 'Swift.org', subtitle: 'https://swift.org/', icon: ICON.swift, action: 'Open URL' }] : []
     })
     await wait(600)
     await key('↩ Return')

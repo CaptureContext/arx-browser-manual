@@ -1,5 +1,5 @@
 import { defineArxScene } from '~/utils/arxScene'
-import { pick } from './helpers'
+import { pick, typedRows } from './helpers'
 
 export default defineArxScene({
   caption: 'On localhost with developer mode on, the developer header\'s buttons: Copy URL, Capture, DevTools, Console, Network, Inspect Element and Split. Console opens DevTools, Inspect Element picks a card, and Add Right Split opens a pane beside the page.',
@@ -39,7 +39,10 @@ export default defineArxScene({
     await pick(context, [{ label: 'Add Right Split' }, { label: 'Add Left Split' }, { label: 'Add Top Split' }, { label: 'Add Bottom Split' }], 'Add Right Split', { leftward: true })
     world.commandBar = { query: '', completion: '', rows: [], highlighted: 0, agent: false }
     await wait(500)
-    await type('en.wikipedia.org/wiki/Hiking', (value) => { world.commandBar!.query = value }, { cps: 26 })
+    await type('en.wikipedia.org/wiki/Hiking', (value) => {
+      world.commandBar!.query = value
+      world.commandBar!.rows = typedRows(value)
+    }, { cps: 26 })
     await wait(400)
     await key('↩ Return')
     world.commandBar = null

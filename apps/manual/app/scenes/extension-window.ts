@@ -15,7 +15,7 @@ export default defineArxScene({
       extensions: [{ name: '1Password', color: '#1a66d6' }, { name: 'Emoji', color: '#e3743c' }, { name: 'Units', color: '#2e9d6a' }],
       permissions: [
         { label: 'Camera', icon: 'video', value: 'Ask' },
-        { label: 'Microphone', icon: 'microphone', value: 'Ask' },
+        { label: 'Microphone', icon: 'mic', value: 'Ask' },
         { label: 'Notifications', icon: 'bell', value: 'Ask' },
       ],
     }
