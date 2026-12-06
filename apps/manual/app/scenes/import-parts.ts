@@ -15,7 +15,7 @@ export function welcome(browser: string, rows: ArxFormRow[], bring = true): ArxF
     hero: { title: 'Make it yours.', message: 'Bring tabs, bookmarks and history from the browser you use now. It all stays on this Mac.' },
     tiles: TILES.map(tile => ({ ...tile, on: tile.name === browser })),
     sections: [{ rows }],
-    note: `Arx only reads ${browser}. Nothing there changes. Customize…`,
+    note: `Arx only reads ${browser}. Nothing there changes. · Customize…`,
     buttons: [{ label: 'Start Fresh', plain: true }, { label: `Bring from ${browser}`, primary: true, hint: '↩', disabled: !bring }],
   }
 }

@@ -61,7 +61,7 @@ export default defineArxScene({
     await wait(200)
     form.sections[0]!.rows[0]!.progress = 1
     await wait(1100)
-    form.sections = [{ rows: [{ label: 'Import finished.', icon: 'check-circle', tone: 'green' }] }, { header: 'Favorites', rows: [{ label: 'Imported', value: '14' }] }, { header: 'Bookmarks', rows: [{ label: 'Imported', value: '48' }] }]
+    form.sections = [{ rows: [{ label: 'Import finished.', icon: 'checkmark.circle.fill', tone: 'green' }] }, { header: 'Favorites', rows: [{ label: 'Imported', value: '14' }] }, { header: 'Bookmarks', rows: [{ label: 'Imported', value: '48' }] }]
     form.buttons = [{ label: 'Done', primary: true, hint: '↩' }]
     await wait(2200)
     closeSheet(world, 'assistant')

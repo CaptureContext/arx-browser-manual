@@ -7,7 +7,7 @@ const ID = 'kpbdccifjmnagohhfmoflemdbjdkheok'
 export function extensionsSheet(profile: string, version: string | null): ArxForm {
   return {
     id: 'extensions', title: 'Extensions', subtitle: profile, close: true,
-    tools: [{ icon: 'cart', id: 'store' }, { icon: 'arrow-clockwise', id: 'updates' }, { icon: 'box', id: 'package' }, { icon: 'rotate-clockwise', id: 'refresh' }],
+    tools: [{ icon: 'bag', id: 'store' }, { icon: 'arrow.triangle.2.circlepath', id: 'updates' }, { icon: 'shippingbox', id: 'package' }, { icon: 'arrow.clockwise', id: 'refresh' }],
     lead: 'Extensions belong to this profile and are shared by its Spaces.',
     aside: [
       { title: 'Color Picker', detail: 'Enabled', color: '#3c7bf6', selected: !version },
@@ -43,16 +43,16 @@ export function reviewSheet(kind: 'install' | 'update', version: string, profile
           { label: 'Version', value: version },
           { label: 'Extension ID', value: ID, mono: true },
           { label: 'Package SHA-256', value: '9f2c41ab…e07d', mono: true },
-          { label: profile, icon: 'person-circle' },
+          { label: profile },
         ],
       },
       {
         header: 'Permission warnings',
         rows: kind === 'install'
-          ? [{ label: 'Read and change your data on all websites', icon: 'shield-01' }]
-          : [{ label: 'Read and change your data on all websites', icon: 'shield-01' }, { label: 'Read your browsing history', icon: 'shield-01', fresh: true }],
+          ? [{ label: 'Read and change your data on all websites' }]
+          : [{ label: 'Read and change your data on all websites' }, { label: 'Read your browsing history', fresh: true }],
       },
     ],
-    buttons: [{ label: 'Cancel' }, { label: kind === 'install' ? 'Install' : 'Update', primary: true }],
+    buttons: [{ label: 'Cancel', hint: 'esc' }, { label: kind === 'install' ? 'Install' : 'Update', primary: true }],
   }
 }
