@@ -447,42 +447,72 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* Arx's chrome colors (BrowserTheme in arx-browser's design system), following the manual's theme. */
+/* Arx's chrome colors, following the manual's theme. They match the website's live preview
+   (ArxLiveBrowser in arx-browser-frontend), which draws Arx's window from BrowserTheme: the
+   desktop's wallpaper, blurred, through the window's tint and under film grain, with glass
+   for what floats. */
 .stage {
   --arx-text: rgb(39 34 57);
-  --arx-secondary: rgb(39 34 57 / .784);
+  --arx-secondary: rgb(39 34 57 / .66);
+  --arx-tertiary: rgb(39 34 57 / .38);
   --arx-accent: rgb(81 71 232);
   --arx-folder: rgb(82 103 234);
-  --arx-window-top: rgb(234 234 239);
-  --arx-window-bottom: rgb(240 237 239);
+  --arx-window-top: #eceaf4;
+  --arx-window-bottom: #f3eaef;
+  --arx-window-base: linear-gradient(168deg, var(--arx-window-top), var(--arx-window-bottom));
+  --arx-wallpaper:
+    radial-gradient(52% 44% at 4% 2%, rgb(124 112 255 / .34), transparent 70%),
+    radial-gradient(48% 46% at 0% 78%, rgb(255 128 176 / .3), transparent 72%),
+    radial-gradient(40% 52% at 100% 34%, rgb(116 188 255 / .3), transparent 70%),
+    radial-gradient(46% 40% at 82% 104%, rgb(255 176 138 / .26), transparent 70%);
+  --arx-grain-opacity: .16;
   --arx-control: rgb(39 34 57 / .055);
+  --arx-well: rgb(39 34 57 / .05);
   --arx-hairline: rgb(39 34 57 / .08);
   --arx-hairline-strong: rgb(39 34 57 / .16);
   --arx-selected: rgb(255 255 255 / .92);
   --arx-hover: rgb(255 255 255 / .45);
   --arx-command: rgb(250 249 252);
-  --arx-page-border: rgb(0 0 0 / .08);
-  --arx-chat: rgb(244 243 247);
+  --arx-panel: rgb(250 249 252 / .8);
+  --arx-panel-shadow: 0 0 0 .5px rgb(39 34 57 / .14), 0 24px 60px rgb(30 20 60 / .24), 0 4px 12px rgb(30 20 60 / .08);
+  --arx-dim: rgb(20 14 40 / .22);
+  --arx-page-border: rgb(39 34 57 / .16);
+  --arx-chat: rgb(255 255 255 / .46);
   --arx-glass: rgb(252 252 254);
   --arx-menu: rgb(246 246 248 / .94);
+  --arx-swipe-solid: #1f1d26;
+  --arx-swipe-on-solid: #fff;
 }
 
 :root[data-theme="dark"] .stage {
-  --arx-text: rgb(227 224 245);
-  --arx-secondary: rgb(227 224 245 / .72);
+  --arx-text: rgb(232 229 246);
+  --arx-secondary: rgb(232 229 246 / .66);
+  --arx-tertiary: rgb(232 229 246 / .36);
   --arx-accent: rgb(82 71 240);
   --arx-folder: rgb(110 128 255);
-  --arx-window-top: rgb(39 39 46);
-  --arx-window-bottom: rgb(44 40 46);
-  --arx-control: rgb(227 224 245 / .07);
+  --arx-window-top: #17161c;
+  --arx-window-bottom: #1a171c;
+  --arx-wallpaper:
+    radial-gradient(54% 46% at 2% 0%, rgb(88 76 246 / .5), transparent 72%),
+    radial-gradient(50% 50% at 0% 74%, rgb(206 44 112 / .4), transparent 72%),
+    radial-gradient(40% 54% at 100% 40%, rgb(40 96 214 / .34), transparent 70%),
+    radial-gradient(44% 40% at 80% 106%, rgb(190 60 90 / .3), transparent 70%);
+  --arx-grain-opacity: .22;
+  --arx-control: rgb(232 229 246 / .075);
+  --arx-well: rgb(255 255 255 / .06);
   --arx-hairline: rgb(255 255 255 / .08);
-  --arx-hairline-strong: rgb(255 255 255 / .16);
-  --arx-selected: rgb(255 255 255 / .14);
+  --arx-hairline-strong: rgb(255 255 255 / .15);
+  --arx-selected: rgb(255 255 255 / .15);
   --arx-hover: rgb(255 255 255 / .07);
-  --arx-command: rgb(30 29 34);
-  --arx-page-border: rgb(255 255 255 / .08);
-  --arx-chat: rgb(46 44 52);
+  --arx-command: rgb(36 34 42);
+  --arx-panel: rgb(36 34 42 / .78);
+  --arx-panel-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 24px 60px rgb(0 0 0 / .5), 0 4px 12px rgb(0 0 0 / .2);
+  --arx-dim: rgb(0 0 0 / .45);
+  --arx-page-border: rgb(255 255 255 / .15);
+  --arx-chat: rgb(255 255 255 / .045);
   --arx-glass: rgb(58 56 64);
   --arx-menu: rgb(44 43 48 / .94);
+  --arx-swipe-solid: #fff;
+  --arx-swipe-on-solid: #1f1d26;
 }
 </style>

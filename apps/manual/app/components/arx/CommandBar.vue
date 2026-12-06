@@ -3,7 +3,8 @@ import type { ArxWorld } from '~/utils/arxModel'
 
 // The command bar (⌘T, ⌘L, ⌘K): 573 points wide, 22% down the window, with a
 // 60-point field and 48-point rows; the highlighted row takes the accent. The field and
-// the results are two panels, 8 points apart, as Arx draws them.
+// the results are two panels of glass, 8 points apart, as Arx draws them; the results come
+// out from under the field's panel.
 const props = defineProps<{ bar: NonNullable<ArxWorld['commandBar']> }>()
 const actions = computed(() => {
   const query = props.bar.actions?.query.toLowerCase() ?? ''
@@ -63,8 +64,23 @@ const actions = computed(() => {
 .bar__rows {
   overflow: hidden;
   border-radius: 16px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 1px var(--arx-hairline), 0 24px 60px rgb(0 0 0 / .22), 0 4px 12px rgb(0 0 0 / .08);
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(36px) saturate(1.7);
+}
+
+/* The field's panel stays on top; the results slide down from under it as they fade in. */
+.bar__field {
+  position: relative;
+  z-index: 1;
+}
+
+.bar__rows {
+  animation: rows-out .26s cubic-bezier(.2, .9, .3, 1);
+}
+
+@keyframes rows-out {
+  from { opacity: 0; transform: translateY(-68px); }
 }
 
 .bar__field {
@@ -80,6 +96,10 @@ const actions = computed(() => {
   flex: none;
   width: 20px;
   color: var(--arx-secondary);
+}
+
+.bar__field {
+  color: var(--arx-text);
 }
 
 .bar__text {
@@ -105,8 +125,7 @@ const actions = computed(() => {
 }
 
 .bar__placeholder {
-  color: var(--arx-secondary);
-  opacity: .7;
+  color: var(--arx-tertiary);
 }
 
 .bar__text mark {

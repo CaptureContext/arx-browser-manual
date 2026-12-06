@@ -218,16 +218,21 @@ const browsers = [
         </section>
       </div>
 
-      <!-- The Runway: which profile opens a link from another app -->
-      <section v-else-if="item.kind === 'runway'" class="runway" :style="{ left: `${item.x}px`, top: `${item.y}px` }" data-arx="runway">
-        <header><span><b>Open in Profile</b><small>{{ item.link }}</small></span><i><Icon name="raycast:xmark" /></i></header>
-        <span class="runway__search"><Icon name="raycast:magnifying-glass" />Search Profiles…</span>
+      <!-- The Runway: which profile opens a link from another app. Its search field and Close
+           on top, each on glass, and the profiles in a tile of their own below; the regular
+           Runway holds them in a panel that also names the link and the keys. -->
+      <section v-else-if="item.kind === 'runway'" class="runway" :class="{ 'is-compact': item.compact }" :style="{ left: `${item.x}px`, top: `${item.y}px` }" data-arx="runway">
+        <header v-if="!item.compact"><b>Open in Profile</b><small>{{ item.link }}</small></header>
+        <div class="runway__top">
+          <span class="runway__search"><Icon name="raycast:magnifying-glass" />Search Profiles…</span>
+          <i class="runway__close"><Icon name="raycast:xmark" /></i>
+        </div>
         <div class="runway__rows">
           <span v-for="(row, at) in item.rows" :key="row.profile" class="runway__row" :class="{ 'is-on': item.selected === at }" :data-arx="`runway:${row.profile}`">
-            <i><Icon :name="`raycast:${row.icon}`" /></i><span><b>{{ row.profile }}</b><small>{{ row.space }}</small></span><kbd>⌘{{ at + 1 }}</kbd>
+            <i><Icon :name="`raycast:${row.icon}`" /></i><span><b>{{ row.profile }}</b><small>{{ row.space }}</small></span><kbd>⌘{{ row.incognito ? 0 : at + 1 }}</kbd>
           </span>
         </div>
-        <footer><kbd>return</kbd>Open<kbd>esc</kbd>Drop link</footer>
+        <footer v-if="!item.compact"><kbd>return</kbd>Open<kbd>esc</kbd>Drop link</footer>
       </section>
 
       <!-- Another app's window -->
@@ -700,110 +705,46 @@ const browsers = [
   to { transform: rotate(360deg); }
 }
 
-/* The Runway */
+/* The Runway, as the website's live preview draws it */
 .runway {
   position: absolute;
   display: grid;
   gap: 8px;
-  width: 300px;
+  width: 316px;
   padding: 8px;
-  border-radius: 16px;
-  background: var(--arx-menu);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 20px 50px rgb(0 0 0 / .3);
-  backdrop-filter: blur(24px);
+  border-radius: 20px;
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(36px) saturate(1.7);
+  font-size: 13px;
   animation: pop .24s cubic-bezier(.2, .9, .3, 1.1);
 }
 
-.runway header {
-  display: flex;
-  align-items: center;
-  padding: 4px 4px 0 8px;
+.runway.is-compact {
+  width: 300px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
-.runway header > span {
+.runway header {
   display: grid;
-  flex: 1;
-  min-width: 0;
+  padding: 4px 6px 0;
   line-height: 1.3;
 }
 
 .runway header b {
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.runway small {
+.runway header small {
   overflow: hidden;
   color: var(--arx-secondary);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.runway header i,
-.runway__row i {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--arx-text) 8%, transparent);
-}
-
-.runway :deep(svg) {
-  width: 13px;
-}
-
-.runway__search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 11px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline);
-  color: var(--arx-secondary);
-}
-
-.runway__rows {
-  display: grid;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline);
-}
-
-.runway__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 8px;
-  border-radius: 9px;
-  transition: background .15s;
-}
-
-.runway__row.is-on {
-  background: color-mix(in srgb, var(--arx-text) 10%, transparent);
-}
-
-.runway__row > span {
-  display: grid;
-  flex: 1;
-  line-height: 1.25;
-}
-
-.runway__row b {
-  font-weight: 500;
-}
-
-.runway kbd {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--arx-text) 8%, transparent);
-  color: var(--arx-secondary);
-  font: inherit;
-  font-size: 11px;
 }
 
 .runway footer {
@@ -817,6 +758,120 @@ const browsers = [
 
 .runway footer kbd:nth-of-type(2) {
   margin-left: 10px;
+}
+
+.runway__top {
+  display: flex;
+  gap: 8px;
+}
+
+.runway__search,
+.runway__close,
+.runway__rows {
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(36px) saturate(1.7);
+}
+
+/* Inside the regular Runway's panel, the controls sit on raised glass of their own. */
+.runway:not(.is-compact) .runway__search,
+.runway:not(.is-compact) .runway__close,
+.runway:not(.is-compact) .runway__rows {
+  background: color-mix(in srgb, var(--arx-glass) 70%, transparent);
+  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 1px 3px rgb(0 0 0 / .08);
+  backdrop-filter: none;
+}
+
+.runway__search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: var(--arx-tertiary);
+  font-size: 15px;
+}
+
+.runway__search :deep(svg) {
+  width: 16px;
+  color: var(--arx-secondary);
+}
+
+.runway__close {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+
+.runway__close :deep(svg) {
+  width: 16px;
+}
+
+.runway__rows {
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 16px;
+}
+
+.runway__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 8px 0 6px;
+  border-radius: 11px;
+  transition: background .15s;
+}
+
+.runway__row.is-on {
+  background: var(--arx-well);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
+}
+
+.runway__row > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.runway__row b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.runway__row small {
+  overflow: hidden;
+  color: var(--arx-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runway__row i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--arx-secondary);
+}
+
+.runway__row i :deep(svg) {
+  width: 15px;
+}
+
+.runway kbd {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--arx-well);
+  color: var(--arx-secondary);
+  font: 500 11px -apple-system, Inter, system-ui, sans-serif;
 }
 
 /* A plain app window: a heading and a few lines */

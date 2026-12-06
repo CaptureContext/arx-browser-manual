@@ -27,6 +27,7 @@ export default defineArxScene({
         { profile: 'Personal', space: 'Personal', icon: 'house' },
         { profile: 'Work', space: 'Work', icon: 'monitor' },
         { profile: 'Shops', space: 'Shops', icon: 'cart' },
+        { profile: 'Incognito', space: 'Nothing is kept once it closes', icon: 'glasses', incognito: true },
       ],
     })
     await move([pointer.x + 330, pointer.y + 150])
