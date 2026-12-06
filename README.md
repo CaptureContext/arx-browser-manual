@@ -37,6 +37,7 @@ apps/manual/
   server/routes/search.json.get.ts   search index, prerendered
   public/recordings/       screen recordings (empty until we record)
 packages/nuxt-raycast-icons  copy of the Raycast icon module from capturecontext-frontend
+scripts/arx-symbols*         the animated previews' symbols: the list, their sizes and our drawings
 ```
 
 The number prefixes on folders and files set the order and are dropped from
@@ -121,8 +122,10 @@ The manual's clips aren't videos: they're Arx's window drawn in HTML from its ow
 - Pages show a scene with `::preview{scene="<name>" caption="…"}`; without `caption`, the scene's own caption shows.
 - To review frames in the browser: `window.__arxPaused = true` holds every preview at its next step, and `window.__arxSpeed = 4` plays them four times as fast.
 - A preview never holds a secret. Password fields fill with dots, a card number shows masked, and each profile's accounts stay in that profile's windows.
-- Icons render as `span` elements, so style a part's own `span`s by class or as direct children (`> span`). A bare `.part span` rule restyles the icons inside it too.
-- An icon name a scene or the model builds at runtime is only bundled when it's written as `icon: '<name>'` or `name: '<name>'` in `app/scenes`, `app/utils/arxModel.ts` or `app/components/arx` (see `nuxt.config.ts`); restart `pnpm dev` after adding one.
+- Arx's icons are symbols, named as its code names them. `<ArxSymbol name="sidebar.left" weight="medium" />` draws the SF Symbol of that name, and `arx.link`, `arx.siteMenu`, `arx.scope`, `arx.textViewfinder` and `arx.face` draw Arx's own glyphs. Its CSS `font-size` is the symbol's point size in Arx and it takes the room the real symbol takes at that size, so set no width or height on it: center it in a frame the size of Arx's. A site's own icon is still an `ArxFavicon`, and a brand's logo there is a Raycast icon.
+- The symbols are look-alikes, not Apple's drawings: Framework7 Icons (MIT), and our own for Arx's glyphs and the symbols that set lacks. `scripts/arx-symbols/symbols.json` lists them. To add one, add its name there (with `{ "f7": "<name>" }` when Framework7 names it differently, or a drawing in `scripts/arx-symbols/drawn/<name>.svg`), measure the real symbol's size on a Mac with `swift scripts/arx-symbols/measure.swift <name>`, and run `pnpm symbols`, which writes `app/utils/arxSymbols.ts`. `/dev/symbols` shows them all in `pnpm dev`.
+- To compare a preview with Arx itself, `/dev/scene-<name>?theme=dark` plays one scene at the window's own size in `pnpm dev`: a point is a pixel there.
+- A name a scene or the model gives an icon (`icon: '<name>'`, or `name: '<name>'` for a Raycast icon) is checked when Nuxt starts: it must be a symbol in `symbols.json` or a Raycast icon, and a Raycast icon is only bundled when it's written that way in `app/scenes`, `app/utils/arxModel.ts` or `app/components/arx` (see `nuxt.config.ts`). Restart `pnpm dev` after adding one.
 
 ## Planned clips
 
