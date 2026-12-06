@@ -211,9 +211,6 @@ export interface ArxWorld {
   /** While files download, the Library button is a downloads button: its tile fills with water
       to `level`, then shows a check once the last one is `done`. */
   downloading?: { level: number, done: boolean } | null
-  /** The Agents pill at the foot of the sidebar, with the number of background tabs, or a raised
-      hand with how many requests wait. */
-  agents?: { tabs: number, waiting: number } | null
   /** The site menu under the address bar. */
   siteMenu: ArxSiteMenu | null
   /** Capture Area: the outlined block or drawn area, and the menu beside it. */

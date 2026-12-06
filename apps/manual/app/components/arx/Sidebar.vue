@@ -162,12 +162,6 @@ function rows(items: ArxItem[], depth = 0): Row[] {
           :data-arx="`space:${space.id}`"
         ><Icon :name="`raycast:${space.icon}`" /></span>
       </span>
-      <span v-if="world.agents" class="switcher__agents" :class="{ 'is-waiting': world.agents.waiting }" data-arx="agents">
-        <template v-if="world.agents.waiting">
-          <svg class="switcher__hand" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 8V3.1a1 1 0 0 1 2 0V7V2.2a1 1 0 0 1 2 0V7V2.9a1 1 0 0 1 2 0v4.6V5.1a1 1 0 0 1 2 0V10c0 3-2.1 5-4.8 5-1.7 0-2.8-.6-3.8-2L2.3 9.7a1 1 0 0 1 1.5-1.3z" /></svg>{{ world.agents.waiting }}
-        </template>
-        <template v-else><Icon name="raycast:layers" />{{ world.agents.tabs }}</template>
-      </span>
       <Icon class="switcher__new" name="raycast:plus" />
     </div>
   </aside>
@@ -625,37 +619,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   to { transform: translateX(13px); }
 }
 
-/* The Agents pill, beside +: background tabs, or a raised hand and how many requests wait. */
-.switcher__agents {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 11px;
-  background: var(--arx-control);
-  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
-  color: var(--arx-text);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
-.switcher .switcher__agents :deep(svg) {
-  width: 13px;
-  height: 13px;
-}
-
-.switcher .switcher__hand {
-  width: 13px;
-  height: 13px;
-  fill: #ff9f0a;
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% { opacity: .45; }
-}
 
 .switcher :deep(svg) {
   width: 16px;
