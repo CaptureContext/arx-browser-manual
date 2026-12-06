@@ -17,7 +17,7 @@ export default defineArxScene({
     page.focused = 'number'
     await wait(350)
     const [x, y, w, h] = rect('card:number')
-    const list = show(world, { kind: 'autofill', x, y: y + h + 4, w, icon: 'credit-card', rows: [{ title: 'Visa ••••1111' }], manage: 'Manage payment methods…', selected: null })
+    const list = show(world, { kind: 'autofill', x, y: y + h + 4, w, icon: 'creditcard', rows: [{ title: 'Visa ••••1111' }], manage: 'Manage payment methods…', selected: null })
     await wait(900)
     await move('autofill:0')
     list.selected = 0

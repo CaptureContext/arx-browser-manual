@@ -35,7 +35,7 @@ export default defineArxScene({
       link: 'claude://…',
       note: 'Arx runs your script from Air Traffic Control with this link.',
       check: { label: 'Always allow https://linear.app to open this', on: false },
-      buttons: [{ label: 'Show Script' }, { label: 'Cancel', hint: 'esc' }, { label: 'Send to Claude Work', primary: true }],
+      buttons: [{ label: 'Show Script' }, { label: 'Cancel', hint: 'esc' }, { label: 'Send to Claude Work', primary: true, hint: '↩' }],
     })
     await move([1010, 300])
     await wait(2400)
