@@ -11,7 +11,7 @@ export default defineArxScene({
     await wait(500)
     await type('!gh swift-composable-architecture', (value) => {
       world.commandBar!.query = value
-      world.commandBar!.rows = value.length > 4 ? [{ title: `Search GitHub for “${value.slice(4)}”`, subtitle: '!gh', icon: ICON.github }] : []
+      world.commandBar!.rows = value.length > 4 ? [{ title: 'GitHub', subtitle: `https://github.com/search?q=${value.slice(4)}`, icon: ICON.github, action: 'Search site' }] : []
     }, { cps: 22 })
     await wait(800)
     await key('↩ Return')
@@ -28,11 +28,13 @@ export default defineArxScene({
     await wait(500)
     await key('⇥ Tab')
     world.commandBar!.query = ''
-    world.commandBar!.chip = { label: 'Wikipedia', icon: ICON.wiki }
+    world.commandBar!.chip = { label: 'Wikipedia', icon: ICON.wiki, keyword: 'w' }
+    const frontPage = { title: 'Wikipedia', subtitle: 'https://wikipedia.org/', icon: ICON.wiki, action: 'Open' }
+    world.commandBar!.rows = [frontPage]
     await wait(700)
     await type('Chromium', (value) => {
       world.commandBar!.query = value
-      world.commandBar!.rows = value.length > 2 ? [{ title: `Search Wikipedia for “${value}”`, icon: ICON.wiki }] : []
+      world.commandBar!.rows = value ? [{ title: 'Wikipedia', subtitle: `https://wikipedia.org/w/index.php?search=${value}`, icon: ICON.wiki, action: 'Search site' }] : [frontPage]
     })
     await wait(800)
     await key('↩ Return')

@@ -51,12 +51,14 @@ export default defineArxScene({
     chat.thinking = true
     await wait(1000)
     chat.thinking = false
+    chat.running = true
     chat.messages.push({ role: 'assistant', text: '' })
     const reply = chat.messages[chat.messages.length - 1]!
     for (const word of 'Both show a browser window: the mockup sketches a sidebar of tabs, and the paragraph defines what a web browser does.'.split(/(?<= )/)) {
       reply.text += word
       await wait(34)
     }
+    chat.running = false
     await wait(1600)
   },
 })

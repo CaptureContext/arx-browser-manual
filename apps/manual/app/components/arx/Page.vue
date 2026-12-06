@@ -68,14 +68,22 @@ const chat = computed(() => props.tab.page.kind === 'chat'
 
     <template v-else-if="tab.page.kind === 'error'">
       <div class="error">
-        <span class="error__icon"><Icon name="raycast:power" /></span>
-        <h1>Nothing is running on {{ tab.page.host }}</h1>
-        <p>Arx reached your computer, but no server answered on that port. Start your development server, then try again.</p>
+        <h1>This site can’t be reached</h1>
+        <p><b>{{ tab.page.host.split(':')[0] }}</b> refused to connect.</p>
+        <p>Try:</p>
         <ul>
-          <li>Run your project's start command, such as <code>npm run dev</code>.</li>
-          <li>Check the port it prints. It may not be 3000.</li>
+          <li>Checking the connection</li>
+          <li>Checking the proxy and the firewall</li>
         </ul>
-        <span class="error__retry" data-arx="error:retry">Try Again</span>
+        <small>ERR_CONNECTION_REFUSED</small>
+        <span class="error__reload">Reload</span>
+      </div>
+      <div class="failure">
+        <div>
+          <p>Nothing is running on port {{ tab.page.host.split(':')[1] ?? 80 }} of this Mac. Start your development server, then retry.</p>
+          <span class="failure__retry" data-arx="error:retry"><ArxSymbol name="arrow.clockwise" />Retry</span>
+        </div>
+        <i><ArxSymbol name="xmark" weight="semibold" /></i>
       </div>
     </template>
 
@@ -139,6 +147,9 @@ const chat = computed(() => props.tab.page.kind === 'chat'
     </template>
 
     <ArxSites v-else-if="['news', 'checkout', 'design', 'chooser', 'stream', 'unlock', 'ask'].includes(tab.page.kind)" :tab="tab" />
+    <ArxSiteProduct v-else-if="tab.page.kind === 'product'" :page="tab.page" />
+    <ArxSiteMail v-else-if="tab.page.kind === 'mail'" :page="tab.page" />
+    <ArxSiteStudio v-else-if="tab.page.kind === 'studio'" :tab="tab" />
 
     <div v-else class="blank"><ArxFavicon :icon="tab.icon" :size="40" /><span>{{ tab.url }}</span></div>
   </div>
@@ -151,7 +162,7 @@ const chat = computed(() => props.tab.page.kind === 'chat'
   overflow: hidden;
   background: #fff;
   color: #1d1d1f;
-  font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -415,53 +426,108 @@ const chat = computed(() => props.tab.page.kind === 'chat'
   color: #fff;
 }
 
-/* Developer mode's localhost explanation */
+/* The engine's own error page, and over it Arx's explanation for a local address: a toast
+   in the page's bottom-right corner with Retry and a close button (PageFailureToast). */
 .error {
   display: grid;
   justify-items: start;
   max-width: 560px;
   margin: 110px auto 0;
   padding: 0 24px;
-}
-
-.error__icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 14px;
-  border-radius: 12px;
-  background: #fff4e5;
-  color: #c76a00;
-}
-
-.error__icon :deep(svg) {
-  width: 22px;
+  color: #5f6368;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .error h1 {
-  margin: 0 0 10px;
-  font-size: 26px;
+  margin: 0 0 14px;
+  color: #202124;
+  font-size: 24px;
+  font-weight: 500;
 }
 
 .error p,
-.error li {
-  color: #5b5966;
+.error ul {
+  margin: 0;
 }
 
-.error code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: #f1f0f4;
-  font-size: 13px;
+.error ul {
+  padding-left: 22px;
 }
 
-.error__retry {
-  margin-top: 8px;
-  padding: 8px 16px;
-  border-radius: 9px;
-  background: #1d1d1f;
+.error small {
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.error__reload {
+  margin-top: 36px;
+  padding: 6px 18px;
+  border-radius: 18px;
+  background: #1a73e8;
   color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.failure {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-width: 360px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgb(246 246 246 / .82);
+  box-shadow: 0 4px 24px rgb(0 0 0 / .18);
+  color: rgb(0 0 0 / .85);
+  font-size: 13px;
+  line-height: 16px;
+  backdrop-filter: blur(30px) saturate(1.8);
+}
+
+:root[data-theme="dark"] .failure {
+  background: rgb(40 40 40 / .82);
+  color: rgb(255 255 255 / .85);
+}
+
+.failure > div {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.failure p {
+  margin: 0;
+}
+
+/* A small system button. */
+.failure__retry {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: 11px;
+}
+
+.failure__retry :deep(svg) {
+  font-size: 10px;
+}
+
+.failure i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: color-mix(in srgb, currentColor 59%, transparent);
+  font-size: 10px;
 }
 
 /* A sign-in form */

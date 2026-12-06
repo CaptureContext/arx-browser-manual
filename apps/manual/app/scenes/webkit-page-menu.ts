@@ -20,7 +20,7 @@ export default defineArxScene({
     zoom(null)
     await contextMenu(context, [860, 520], MENU, 'Save Page As…', 1900)
     show(world, {
-      kind: 'dialog', id: 'save', width: 380, title: 'Save',
+      kind: 'dialog', id: 'save', width: 380, style: 'system', title: 'Save',
       fields: [{ label: 'Save As:', value: 'Netflix.webarchive' }],
       rows: [{ label: 'Where:', popup: 'Downloads' }, { label: 'Format:', popup: 'Web Archive (Safari)' }],
       buttons: [{ label: 'Cancel' }, { label: 'Save', primary: true }],

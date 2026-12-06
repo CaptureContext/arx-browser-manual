@@ -47,6 +47,7 @@ export default defineArxScene({
     const route = links.routes[0]!
     route.handling = 'Run script'
     route.script = { text: '', focused: true }
+    await wait(60)
     await move('applinks:script')
     await wait(1400)
     await key('⇥ Tab')

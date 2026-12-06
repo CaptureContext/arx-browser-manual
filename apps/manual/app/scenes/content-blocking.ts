@@ -39,7 +39,7 @@ export default defineArxScene({
       host: 'dailyledger.example', confirmClear: false, blocking: true,
       permissions: [
         { label: 'Camera', icon: 'video', value: 'Ask' },
-        { label: 'Microphone', icon: 'microphone', value: 'Ask' },
+        { label: 'Microphone', icon: 'mic', value: 'Ask' },
         { label: 'Notifications', icon: 'bell', value: 'Ask' },
       ],
     }

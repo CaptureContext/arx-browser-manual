@@ -19,11 +19,12 @@ export default defineArxScene({
     await click('signin:submit')
     zoom(null)
     show(world, {
-      kind: 'dialog', id: 'save', at: [14, 84], width: 330,
-      icon: { kind: 'symbol', name: 'key' },
+      kind: 'dialog', id: 'save', style: 'popup',
+      icon: { kind: 'symbol', name: 'key.fill' },
       title: 'Save password for https://github.com?',
-      fields: [{ label: 'Username', value: 'max-krouk' }, { label: 'Password', value: 'river-maple-42', secure: true }],
-      buttons: [{ label: 'Never' }, { label: 'Not Now' }, { label: 'Save', primary: true }],
+      subtitle: 'max-krouk',
+      note: 'Saved in this profile only. Other profiles can\'t use it.',
+      buttons: [{ label: 'Never' }, { label: 'Not now' }, { label: 'Save', primary: true }],
     })
     await wait(1700)
     await click('dialog:Save')

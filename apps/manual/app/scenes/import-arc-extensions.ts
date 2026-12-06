@@ -5,12 +5,12 @@ import { welcome, WINDOW } from './import-parts'
 
 const review = (name: string, publisher: string, at: number, left: number, can: string[]): ArxForm => ({
   id: 'review',
-  icon: { kind: 'symbol', name: 'box' },
+  icon: { kind: 'symbol', name: 'puzzlepiece.extension.fill' },
   title: `Add “${name}”?`,
   subtitle: `${publisher} · ${at} of 3 from Arc · into Personal`,
   sections: [
-    { header: 'It can', rows: can.map(label => ({ label, icon: 'shield-01' })) },
-    { rows: [{ label: 'Details: version, ID, verified package', icon: 'chevron-right' }] },
+    { header: 'It can', rows: can.map(label => ({ label, icon: 'checkmark.shield' })) },
+    { rows: [{ label: 'Details: version, ID, verified package', icon: 'chevron.right' }] },
   ],
   note: 'Install All adds the rest without showing each one, with the permissions each asks for.',
   buttons: [{ label: 'Skip All', left: true, plain: true }, { label: 'Skip', hint: 'esc' }, { label: `Install All (${left})` }, { label: 'Install', primary: true }],
@@ -22,10 +22,10 @@ export default defineArxScene({
     world.overlays.push({ kind: 'form', form: welcome('Arc', [
       { label: '14 favorites', icon: 'star', toggle: true },
       { label: '48 bookmarks and pinned tabs (folders: 9)', icon: 'pin', toggle: true },
-      { label: '23 open tabs', icon: 'app-window-list', toggle: true },
-      { label: '6,804 history entries', icon: 'clock', toggle: true },
-      { label: '4 extensions', icon: 'box', detail: '3 from the Chrome Web Store, each reviewed before it installs.', toggle: true },
-      { label: 'Keep its spaces', icon: 'app-window-grid-2x2', detail: 'Each of its spaces comes in as a space of its own.', toggle: true },
+      { label: '23 open tabs', icon: 'square.on.square', toggle: true },
+      { label: '6,804 history entries', icon: 'clock.arrow.circlepath', toggle: true },
+      { label: '4 extensions', icon: 'puzzlepiece.extension', detail: '3 from the Chrome Web Store, each reviewed before it installs.', toggle: true },
+      { label: 'Keep its spaces', icon: 'rectangle.stack', detail: 'Each of its spaces comes in as a space of its own.', toggle: true },
     ]), ...WINDOW })
   },
   async run(context) {
@@ -46,7 +46,7 @@ export default defineArxScene({
     form.sections[0]!.rows[0]!.progress = 1
     await wait(1100)
     form.sections = [
-      { rows: [{ label: 'Everything you chose came over from Arc.', icon: 'check-circle', tone: 'green', detail: 'Items brought over: 6,889' }] },
+      { rows: [{ label: 'Everything you chose came over from Arc.', icon: 'checkmark.circle.fill', tone: 'green', detail: 'Items brought over: 6,889' }] },
       { rows: [{ label: 'Installing extensions from the Chrome Web Store: 1 of 3', spinner: true, button: 'Skip All' }] },
     ]
     form.buttons = [{ label: 'Start Fresh', plain: true }, { label: 'Continue', primary: true }]
@@ -64,7 +64,7 @@ export default defineArxScene({
     closeSheet(world, 'review')
     form.sections[1]!.rows[0]!.label = 'Installing extensions from the Chrome Web Store: 3 of 3'
     await wait(1000)
-    form.sections[1]!.rows = [{ label: 'Extensions installed: 3', icon: 'box' }]
+    form.sections[1]!.rows = [{ label: 'Extensions installed: 3', icon: 'puzzlepiece.extension' }]
     form.note = 'Reinstall these extensions yourself: My Local Tools.'
     await move('row:Extensions installed: 3')
     await wait(2800)

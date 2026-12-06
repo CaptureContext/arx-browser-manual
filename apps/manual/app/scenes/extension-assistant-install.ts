@@ -13,11 +13,11 @@ export default defineArxScene({
     await wait(900)
     world.settings = demoSettings()
     world.settings.pane = 'custom'
-    world.settings.custom = { pane: 'Profiles', title: 'Work', subtitle: 'Profiles', sections: [{ header: 'Your Data and Settings', rows: [{ label: 'Site Settings', icon: 'shield-01' }, { label: 'Passwords', icon: 'lock' }, { label: 'Extensions', icon: 'box' }] }] }
+    world.settings.custom = { pane: 'Profiles', title: 'Work', subtitle: 'Profiles', sections: [{ header: 'Your Data and Settings', rows: [{ label: 'Site Settings', icon: 'hand.raised' }, { label: 'Passwords', icon: 'key' }, { label: 'Extensions', icon: 'puzzlepiece.extension' }] }] }
     await wait(500)
     const extensions = sheet(world, extensionsSheet('Work', null), { width: 760, height: 560, dim: true })
     await wait(500)
-    sheet(world, reviewSheet('install', '3.2.1', 'Work', 'Claude Code'), { width: 640, height: 540, dim: true })
+    sheet(world, reviewSheet('install', '3.2.1', 'Work', 'Claude Code'), { width: 640, height: 580, dim: true })
     await move([820, 300])
     await wait(3200)
     await click('form:Install')

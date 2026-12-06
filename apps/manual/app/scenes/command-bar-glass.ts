@@ -2,15 +2,15 @@ import { ICON } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
 
 const ACTIONS = [
-  { title: 'Switch to Tab', shortcut: '↩', icon: 'app-window-list' },
-  { title: 'Open in New Tab', shortcut: '⌘↩', icon: 'plus-square' },
+  { title: 'Switch to Tab', shortcut: '↩', icon: 'square.on.square' },
+  { title: 'Open in New Tab', shortcut: '⌘↩', icon: 'plus.square.on.square' },
   { title: 'Open in Peek', shortcut: '⇧↩', icon: 'eye' },
-  { title: 'Open in Little Arx', shortcut: '⌥⌘↩', icon: 'app-window' },
+  { title: 'Open in Little Arx', shortcut: '⌥⌘↩', icon: 'macwindow' },
   { title: 'Copy URL', shortcut: '⇧⌘C', icon: 'link' },
 ]
 
 export default defineArxScene({
-  caption: 'The command bar is a glass panel in a raised frame, and the highlighted result is raised too. Actions ⌘K floats over the results in the corner; click it and it becomes a search field with the result\'s actions above it. Esc brings Actions ⌘K back.',
+  caption: 'The command bar is two glass panels in raised frames, the search field and the results, and the highlighted result is raised too. Actions ⌘K floats over the results in the corner; click it and it becomes a search field with the result\'s actions above it. Esc brings Actions ⌘K back.',
   setup(world) {
     world.selected = 'repos'
   },
@@ -22,11 +22,11 @@ export default defineArxScene({
     zoom([640, 360], 1.35)
     await wait(500)
     const rows = [
-      { title: 'Swift.org', subtitle: 'swift.org', icon: ICON.swift, action: 'Switch to Tab' },
-      { title: 'Swift Forums', subtitle: 'forums.swift.org', icon: ICON.swift, action: 'Switch to Tab' },
-      { title: 'Documentation', subtitle: 'swift.org/documentation', icon: ICON.swift, action: 'Open' },
-      { title: 'Getting Started', subtitle: 'swift.org/getting-started', icon: ICON.swift, action: 'Open' },
-      { title: 'swift', subtitle: 'Search Google', icon: ICON.google, action: 'Search' },
+      { title: 'Swift.org', subtitle: 'https://swift.org/', icon: ICON.swift, action: 'Switch to Tab' },
+      { title: 'Swift Forums', subtitle: 'https://forums.swift.org/', icon: ICON.swift, action: 'Switch to Tab' },
+      { title: 'Documentation', subtitle: 'https://swift.org/documentation', icon: ICON.swift, action: 'Open URL' },
+      { title: 'Getting Started', subtitle: 'https://swift.org/getting-started', icon: ICON.swift, action: 'Open URL' },
+      { title: 'sw', subtitle: 'https://www.google.com/search?q=sw', icon: { kind: 'symbol', name: 'magnifyingglass' } as const, action: 'Search' },
     ]
     await type('sw', (value) => {
       world.commandBar!.query = value

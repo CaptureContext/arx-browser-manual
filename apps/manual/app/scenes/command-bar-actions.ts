@@ -2,12 +2,12 @@ import { ICON } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
 
 const ACTIONS = [
-  { title: 'Open', shortcut: '↩', icon: 'arrow-ne' },
+  { title: 'Open', shortcut: '↩', icon: 'arrow.up.right' },
   { title: 'Open in Peek', shortcut: '⇧↩', icon: 'eye' },
-  { title: 'Open in Little Arx', shortcut: '⌥⌘↩', icon: 'app-window' },
+  { title: 'Open in Little Arx', shortcut: '⌥⌘↩', icon: 'macwindow' },
   { title: 'Copy URL', shortcut: '⇧⌘C', icon: 'link' },
   { title: 'Delete from History', shortcut: '⌃X', icon: 'trash', danger: true },
-  { title: 'Delete All from capturecontext.dev', shortcut: '⌃⇧X', icon: 'trash', danger: true },
+  { title: 'Delete All from capturecontext.dev', shortcut: '⌃⇧X', icon: 'trash.square', danger: true },
 ]
 
 export default defineArxScene({
@@ -23,10 +23,10 @@ export default defineArxScene({
     zoom([640, 360], 1.35)
     await wait(500)
     const rows = [
-      { title: 'capturecontext · GitHub', subtitle: 'github.com/capturecontext', icon: ICON.github, action: 'Switch to Tab' },
-      { title: 'CaptureContext', subtitle: 'capturecontext.dev', icon: ICON.arx, action: 'Open' },
-      { title: 'Capture - Wikipedia', subtitle: 'en.wikipedia.org/wiki/Capture', icon: ICON.wiki, action: 'Open' },
-      { title: 'cap', subtitle: 'Search Google', icon: ICON.google, action: 'Search' },
+      { title: 'capturecontext · GitHub', subtitle: 'https://github.com/capturecontext', icon: ICON.github, action: 'Switch to Tab' },
+      { title: 'CaptureContext', subtitle: 'https://capturecontext.dev/', icon: ICON.arx, action: 'Open URL' },
+      { title: 'Capture - Wikipedia', subtitle: 'https://en.wikipedia.org/wiki/Capture', icon: ICON.wiki, action: 'Open URL' },
+      { title: 'cap', subtitle: 'https://www.google.com/search?q=cap', icon: { kind: 'symbol', name: 'magnifyingglass' } as const, action: 'Search' },
     ]
     await type('cap', (value) => {
       world.commandBar!.query = value

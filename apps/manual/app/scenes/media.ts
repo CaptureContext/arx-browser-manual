@@ -23,8 +23,8 @@ export default defineArxScene({
     await swipe([60, 30], { ms: 600 })
     Object.assign(pip, { x: 870, y: 520, w: 380, h: 214 })
     await wait(900)
-    await drag('pip', [480, 160], { hold: 200, onMove: (x, y) => { pip.x = x - pip.w / 2; pip.y = y - pip.h / 2 } })
-    Object.assign(pip, { x: 300, y: 20 })
+    await drag('pip', [880, 127], { hold: 200, onMove: (x, y) => { pip.x = x - pip.w / 2; pip.y = y - pip.h / 2 } })
+    Object.assign(pip, { x: 690, y: 20 })
     await wait(900)
     await click('library')
     world.library = { section: null, query: '', archive: [], restoring: null, media: ['talk'] }

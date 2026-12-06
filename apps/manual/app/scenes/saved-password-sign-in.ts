@@ -1,6 +1,5 @@
-import { ICON, openTab } from '~/utils/arxModel'
+import { openTab } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
-import { hide, show } from './helpers'
 
 export default defineArxScene({
   caption: 'An assistant signs in with a saved password only after you approve: the prompt names the site and the account, and can let it sign in to that site without asking next time.',
@@ -12,25 +11,30 @@ export default defineArxScene({
     const page = world.tabs.signin!.page
     if (page.kind !== 'signin') return
     await wait(700)
-    const dialog = show(world, {
-      kind: 'dialog', id: 'saved', dim: true, width: 430,
-      icon: { kind: 'brand', name: 'brand-anthropic', color: '#d97757' },
-      title: 'Sign in with a saved password', subtitle: 'Claude Code wants to sign in',
-      list: [{ title: 'github.com', detail: 'max@capturecontext.dev', icon: ICON.github }],
-      rows: [{ label: 'Let agents sign in to github.com without asking', toggle: false }],
-      buttons: [{ label: 'Deny' }, { label: 'Approve', primary: true }],
-    })
+    world.agent = {
+      approval: {
+        client: 'Claude Code',
+        action: 'Sign in with a saved password',
+        rows: [{ label: 'Site', value: 'https://github.com' }, { label: 'Account', value: 'max@capturecontext.dev' }],
+        check: { label: 'Let agents sign in to https://github.com without asking', on: false },
+        warning: 'Arx fills and submits the password itself. The agent learns only whether signing in worked, never the password or the account.',
+      },
+    }
     await wait(1500)
-    await click('row:Let agents sign in to github.com without asking')
-    dialog.rows![0]!.toggle = true
+    await click('approval:check')
+    world.agent.approval!.check!.on = true
     await wait(900)
-    await click('dialog:Approve')
-    hide(world, 'saved')
+    await click('approval:Allow once')
+    // Arx fills the form itself; the pill stays while the assistant's sign-in changes the page.
+    world.agent = { presence: { client: 'Claude Code' } }
+    await wait(500)
     page.user = 'max@capturecontext.dev'
     await wait(250)
     page.password = 'river-maple-42'
     await wait(500)
     page.signedIn = true
-    await wait(1800)
+    await wait(700)
+    world.agent = null
+    await wait(1300)
   },
 })

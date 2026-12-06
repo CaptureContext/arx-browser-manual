@@ -29,7 +29,7 @@ export default defineArxScene({
     dismiss(world, 'notifications')
     await wait(900)
     world.settings = demoSettings()
-    world.settings.scroll = 230
+    world.settings.scroll = 717
     await key('⌘ ,')
     await wait(900)
     zoom([640, 400], 1.15)

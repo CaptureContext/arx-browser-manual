@@ -1,200 +1,411 @@
 <script setup lang="ts">
 import type { ArxSettings } from '~/utils/arxModel'
 
-// Arx's Settings window (900 × 712) on a profile's page, scrolled to its data,
-// with the Site Settings and Clear Browsing Data sheets.
+// Arx's Settings window (900 × 680): the sidebar of panes, the pane or page on show under
+// its header bar, and a profile's sheets over it: Site Settings, Passwords and Clear
+// Browsing Data.
 const props = defineProps<{ settings: ArxSettings }>()
-const paneLabel = computed(() => props.settings.pane === 'custom' ? props.settings.custom?.pane : ({ profile: 'Profiles', links: 'Links', passwords: 'Profiles', agents: 'MCP', developer: 'Developer', applinks: 'Links', custom: '' })[props.settings.pane])
-const passwords = computed(() => props.settings.passwords.filter(row => !props.settings.passwordQuery || row.site.includes(props.settings.passwordQuery)))
 
-const panes = [
-  { label: 'Arx', color: '#5a8dee', icon: 'globe-01' },
-  { label: 'General', color: '#8e8e93', icon: 'cog' },
-  { label: 'Profiles', color: '#7b61ff', icon: 'person' },
-  { label: 'Assistant', color: '#d65db1', icon: 'stars' },
-  { label: 'Links', color: '#34aadc', icon: 'link' },
-  { label: 'Shortcuts', color: '#8e8e93', icon: 'command-symbol' },
-  { label: 'Appearance & Sound', color: '#ff6b5b', icon: 'sun' },
-  { label: 'MCP', color: '#4fc9b5', icon: 'plug' },
-  { label: 'Developer', color: '#e8833a', icon: 'hammer' },
-  { label: 'Advanced', color: '#8e8e93', icon: 'app-window-list' },
+type Tint = 'blue' | 'gray' | 'indigo' | 'cyan' | 'purple' | 'teal' | 'pink' | 'mint' | 'orange'
+// SettingsCategory: each pane's name, glyph, tint and the line under its title.
+const panes: { label: string, tint: Tint, symbol?: string, detail: string }[] = [
+  { label: 'Arx', tint: 'blue', detail: 'Your local browser and how it’s set up.' },
+  { label: 'General', tint: 'gray', symbol: 'gearshape.fill', detail: 'Everyday browser behavior.' },
+  { label: 'Profiles', tint: 'indigo', symbol: 'person.crop.circle.fill', detail: 'Separate history, logins, cookies and extensions across Spaces.' },
+  { label: 'Sync', tint: 'cyan', symbol: 'icloud.fill', detail: 'Your profiles, spaces and settings on every Mac, through your iCloud account.' },
+  { label: 'Assistant', tint: 'purple', symbol: 'sparkles', detail: 'What local assistants can see and do.' },
+  { label: 'Links', tint: 'teal', symbol: 'rectangle.on.rectangle', detail: 'How links are copied, rewritten and routed.' },
+  { label: 'Shortcuts', tint: 'gray', symbol: 'command', detail: 'Keyboard shortcuts for commands.' },
+  { label: 'Appearance & Sound', tint: 'pink', symbol: 'paintpalette.fill', detail: 'Theme, window background, sounds and icon.' },
+  { label: 'Privacy', tint: 'blue', symbol: 'hand.raised.fill', detail: 'Crash reports kept on this Mac, and reporting a problem.' },
+  { label: 'MCP', tint: 'mint', symbol: 'app.connected.to.app.below.fill', detail: 'Outside agents that use Arx, and what each one may reach.' },
+  { label: 'Developer', tint: 'orange', symbol: 'hammer.fill', detail: 'Developer Mode and tools for building websites.' },
+  { label: 'Advanced', tint: 'gray', symbol: 'slider.horizontal.3', detail: 'Low-level behavior and recovery.' },
 ]
+
+const paneLabel = computed(() => props.settings.pane === 'custom'
+  ? props.settings.custom?.pane
+  : ({ profile: 'Profiles', links: 'Links', passwords: 'Profiles', agents: 'MCP', developer: 'Developer', applinks: 'Links', custom: '' })[props.settings.pane])
+const pane = computed(() => panes.find(pane => pane.label === paneLabel.value))
+// A pane's own page has its name and tile on the bar; a page inside one has Back.
+const paged = computed(() => props.settings.custom?.back ?? props.settings.custom?.title !== props.settings.custom?.pane)
+// Passwords is a sheet over the profile's page.
+const onProfile = computed(() => props.settings.pane === 'profile' || props.settings.pane === 'passwords')
+const sheet = computed(() => props.settings.pane === 'passwords' ? 'passwords' : props.settings.sheet)
+const passwords = computed(() => props.settings.passwords.filter(row => !props.settings.passwordQuery || row.site.includes(props.settings.passwordQuery)))
+const revealed = computed(() => props.settings.passwords.find(row => row.shown))
+const apps = computed(() => {
+  const picker = props.settings.appLinks?.picker
+  return picker ? picker.apps.filter(app => app.name.toLowerCase().includes(picker.query.toLowerCase())) : []
+})
+
+// A route's destination dropdowns carry the symbols RoutingPresentation gives their options:
+// a named profile or space has its kind's symbol.
+function destination(title: string, named?: string) {
+  if (title === 'Main Window') return 'macwindow'
+  if (title === 'Little Arx') return 'rectangle.inset.topright.filled'
+  if (title.startsWith('Most Recent')) return 'clock.arrow.circlepath'
+  if (title.startsWith('Ask')) return 'questionmark.circle'
+  return named
+}
 </script>
 
 <template>
   <div class="settings" data-arx="settings">
     <aside class="settings__sidebar">
-      <span class="lights"><i /><i /><i /></span>
-      <span class="settings__search"><Icon name="raycast:magnifying-glass" />Search…</span>
-      <span v-for="pane in panes" :key="pane.label" class="settings__pane" :class="{ 'is-on': pane.label === paneLabel }" :data-arx="`pane:${pane.label}`">
-        <i :style="{ background: pane.color }"><Icon :name="`raycast:${pane.icon}`" /></i>{{ pane.label }}
+      <!-- The window only closes, so its other two buttons are off. -->
+      <span class="settings__lights"><i /><i /><i /></span>
+      <span class="settings__search"><i><ArxSymbol name="magnifyingglass" weight="medium" /></i><span>Search…</span></span>
+      <span v-for="item in panes" :key="item.label" class="settings__pane" :class="{ 'is-on': item.label === paneLabel }" :data-arx="`pane:${item.label}`">
+        <ArxControlGlyphTile :tint="item.tint" :symbol="item.symbol" :mark="!item.symbol" />{{ item.label }}
       </span>
     </aside>
+
     <main class="settings__main">
-      <template v-if="settings.pane === 'profile'">
-        <header><Icon name="raycast:chevron-left" /><span><b>Personal</b><small>Profiles</small></span></header>
-        <section class="settings__scroll" :style="{ transform: `translateY(${-settings.scroll}px)` }">
-          <h3>Search</h3>
-          <div class="group"><div class="line"><span>Search engine</span><span class="popup">Google<Icon name="raycast:chevron-up-down" /></span></div></div>
-          <h3>Tabs</h3>
-          <div class="group">
-            <div class="line"><span>Automatically archive tabs</span><span class="popup">Never<Icon name="raycast:chevron-up-down" /></span></div>
-            <div class="line" data-arx="setting:full-url"><span>Show the full URL in the toolbar<small>Shows the whole address instead of the site’s name.</small></span><span class="switch" :class="{ 'is-on': settings.fullUrl }"><i /></span></div>
-          </div>
-          <h3>Downloads</h3>
-          <div class="group">
-            <div class="line"><span>Save files to</span><em><Icon name="raycast:folder" />{{ settings.downloadsFolder }}</em><span class="button" data-arx="setting:change-folder">Change…</span></div>
-            <div class="line" data-arx="setting:ask"><span>Ask where to save each file<small>A save panel opens before each download starts.</small></span><span class="switch" :class="{ 'is-on': settings.askWhereToSave }"><i /></span></div>
-          </div>
-          <h3>Browsing History</h3>
-          <div class="group"><div class="line"><span>Clear History</span><span class="button is-danger">Clear History</span></div></div>
-          <h3>Your Data and Settings</h3>
-          <div class="group">
-            <div class="line is-link" data-arx="settings:site"><Icon name="raycast:shield-01" /><span>Site Settings</span><Icon name="raycast:chevron-right" /></div>
-            <div class="line is-link" data-arx="settings:passwords"><Icon name="raycast:lock" /><span>Passwords</span><Icon name="raycast:chevron-right" /></div>
-            <div class="line is-link" data-arx="settings:extensions"><Icon name="raycast:box" /><span>Extensions</span><Icon name="raycast:chevron-right" /></div>
-            <div class="line is-link" data-arx="settings:clear"><Icon name="raycast:trash" /><span>Clear browsing data</span><Icon name="raycast:chevron-right" /></div>
-          </div>
-        </section>
-      </template>
-
-      <template v-else-if="settings.pane === 'custom' && settings.custom">
-        <div class="settings__custom" :style="{ transform: `translateY(${-(settings.custom.scroll ?? 0)}px)` }">
-          <ArxForm :form="{ id: 'settings', chrome: 'plain', title: settings.custom.title, subtitle: settings.custom.subtitle, close: false, sections: settings.custom.sections }" />
-        </div>
-      </template>
-
-      <template v-else-if="settings.pane === 'applinks' && settings.appLinks">
-        <header><span><b>Links</b><small>Where links open</small></span><span class="settings__add" data-arx="applinks:new"><Icon name="raycast:plus" /></span></header>
-        <h3>App Links</h3>
-        <div v-if="settings.appLinks.card" class="group handler">
-          <div class="line">
-            <span class="handler__app" :class="{ 'is-set': settings.appLinks.saved }" data-arx="applinks:app"><Icon v-if="!settings.appLinks.saved" name="raycast:plus-circle" /><template v-else>{{ settings.appLinks.name[0] }}</template></span>
-            <span class="handler__field" :class="{ 'is-empty': !settings.appLinks.name }"><small>Name</small>{{ settings.appLinks.name || 'Claude' }}</span>
-            <span class="handler__field" :class="{ 'is-empty': !settings.appLinks.scheme }"><small>Scheme</small>{{ settings.appLinks.scheme || 'claude' }}</span>
-            <Icon name="raycast:minus-circle-filled" class="handler__remove" />
-          </div>
-          <div class="line">
-            <span class="handler__field is-empty"><small>Host</small>Any host</span>
-            <span class="handler__field is-empty"><small>Path prefix</small>Any path</span>
-          </div>
-          <div v-if="settings.appLinks.scheme" class="line"><code>Catches {{ settings.appLinks.scheme }}://…</code></div>
-          <template v-if="settings.appLinks.saved">
-            <div class="line"><span class="popup" data-arx="applinks:add-profile">Add profile<Icon name="raycast:chevron-up-down" /></span><i class="handler__gap" /><small>Enabled</small><span class="switch is-on"><i /></span></div>
-            <template v-for="route in settings.appLinks.routes" :key="route.title">
-              <div class="line is-new"><Icon name="raycast:arrow-right" /><span class="line__text">{{ route.title }}</span><span class="popup" :data-arx="`route:${route.title}`">{{ route.handling }}<Icon name="raycast:chevron-up-down" /></span></div>
-              <div v-if="route.script" class="line handler__script">
-                <span class="handler__code" :class="{ 'is-empty': !route.script.text, 'is-focused': route.script.focused }" data-arx="applinks:script">{{ route.script.text || 'fxclaude open-url work "$1"' }}</span>
-                <small v-if="route.script.focused && !route.script.text">Tab to use the example</small>
-                <small v-else>The link is <code>$1</code>. Quote it.</small>
+      <!-- A profile's page -->
+      <template v-if="onProfile">
+        <ArxControlHeaderBar class="settings__bar" title="Personal" subtitle="Profiles" :height="52" back />
+        <div class="settings__view">
+          <div class="settings__column" :style="{ transform: `translateY(${-settings.scroll}px)` }">
+            <section>
+              <h3>Search</h3>
+              <div class="group">
+                <div class="row"><span class="row__text">Search engine</span><ArxControlPopup native :width="128">Google</ArxControlPopup></div>
+                <div class="row"><span class="row__text">Search suggestions</span><ArxControlSwitch on /></div>
               </div>
-            </template>
-          </template>
-          <div v-if="settings.appLinks.picker" class="handler__picker" data-arx="applinks:picker">
-            <span class="handler__search"><Icon name="raycast:magnifying-glass" /><template v-if="settings.appLinks.picker.query">{{ settings.appLinks.picker.query }}<i /></template><em v-else>Search apps</em></span>
-            <small>Apps with Links</small>
-            <span
-              v-for="(app, index) in settings.appLinks.picker.apps.filter(app => app.name.toLowerCase().includes(settings.appLinks!.picker!.query.toLowerCase()))"
-              :key="app.name"
-              class="handler__option"
-              :class="{ 'is-on': index === settings.appLinks.picker.highlighted }"
-            ><i :style="{ background: app.color }">{{ app.name[0] }}</i>{{ app.name }}<code>{{ app.scheme }}://</code></span>
-            <span class="handler__choose">Choose…</span>
+              <p class="footer">Sends what you type in the command bar to this profile’s search engine for suggestions, if supported. Private windows never do.</p>
+            </section>
+            <section>
+              <h3>Tabs</h3>
+              <div class="group">
+                <div class="row"><span class="row__text">Automatically archive tabs<small>Regular tabs you haven’t looked at for this long move to the Tab Archive, where you can find and reopen them. Pinned tabs, Favorites and tabs playing media stay. The default is 6 hours.</small></span><ArxControlPopup native :width="132">After 6 hours</ArxControlPopup></div>
+                <div class="row" data-arx="setting:full-url"><span class="row__text">Show the full URL in the toolbar<small>Instead of the site’s name. Editing always shows the whole address.</small></span><ArxControlSwitch :on="settings.fullUrl" /></div>
+                <div class="row"><span class="row__text">Unread badges<small>A site or a tab can choose otherwise.</small></span><ArxControlPopup native :width="138">Default (Show)</ArxControlPopup></div>
+              </div>
+            </section>
+            <section>
+              <h3>Window background</h3>
+              <div class="group is-editor"><ArxThemeEditor :editor="{ level: 'profile', dots: [], intensity: .18 }" wide /></div>
+            </section>
+            <section>
+              <h3>Downloads</h3>
+              <div class="group">
+                <div class="row">
+                  <span class="row__text">Save files to</span>
+                  <span class="row__folder"><ArxSymbol name="folder.fill" />{{ settings.downloadsFolder }}</span>
+                  <ArxControlButton v-if="settings.downloadsFolder !== 'Downloads'">Use Downloads</ArxControlButton>
+                  <ArxControlButton data-arx="setting:change-folder">Change…</ArxControlButton>
+                </div>
+                <div class="row" data-arx="setting:ask"><span class="row__text">Ask where to save each file<small>Private windows opened from this profile follow these settings.</small></span><ArxControlSwitch :on="settings.askWhereToSave" /></div>
+              </div>
+            </section>
+            <section>
+              <h3>Browsing History</h3>
+              <div class="group">
+                <div class="row"><span class="row__text">Clear History</span><ArxControlButton kind="destructive">Clear History</ArxControlButton></div>
+              </div>
+              <p class="footer">Pages you visit appear in command-bar search. Private windows and previews aren’t saved.</p>
+            </section>
+            <section>
+              <h3>Your Data and Settings</h3>
+              <div class="group">
+                <div class="row is-drill" data-arx="settings:site"><i><ArxSymbol name="hand.raised" /></i><span class="row__text">Site Settings</span><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" /></div>
+                <div class="row is-drill" data-arx="settings:passwords"><i><ArxSymbol name="key" /></i><span class="row__text">Passwords</span><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" /></div>
+                <div class="row is-drill"><i><ArxSymbol name="creditcard" /></i><span class="row__text">Addresses and Cards</span><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" /></div>
+                <div class="row is-drill" data-arx="settings:extensions"><i><ArxSymbol name="puzzlepiece.extension" /></i><span class="row__text">Extensions</span><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" /></div>
+                <div class="row is-drill" data-arx="settings:clear"><i><ArxSymbol name="trash" /></i><span class="row__text">Clear browsing data</span><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" /></div>
+              </div>
+            </section>
           </div>
         </div>
-        <p v-else class="settings__intro">No handlers. Links for other apps ask with Chrome's dialog.</p>
       </template>
 
+      <!-- A pane drawn from sections -->
+      <template v-else-if="settings.pane === 'custom' && settings.custom">
+        <ArxControlHeaderBar
+          class="settings__bar"
+          :title="settings.custom.title"
+          :subtitle="settings.custom.subtitle ?? (paged ? undefined : pane?.detail)"
+          :height="52"
+          :back="paged"
+          :tint="paged ? undefined : pane?.tint"
+          :symbol="pane?.symbol"
+          :mark="!pane?.symbol"
+        />
+        <div class="settings__view">
+          <div class="settings__column" :style="{ transform: `translateY(${-(settings.custom.scroll ?? 0)}px)` }">
+            <ArxForm :form="{ id: 'settings', chrome: 'plain', sections: settings.custom.sections }" />
+          </div>
+        </div>
+      </template>
+
+      <!-- Links › App Links -->
+      <template v-else-if="settings.pane === 'applinks' && settings.appLinks">
+        <ArxControlHeaderBar class="settings__bar" title="App Links" subtitle="Links" :height="52" back>
+          <ArxControlRaised symbol="plus" data-arx="applinks:new" />
+        </ArxControlHeaderBar>
+        <div class="settings__view">
+          <div class="settings__column">
+            <section>
+              <div v-if="settings.appLinks.card" class="group handler">
+                <div class="handler__line">
+                  <span class="handler__app" data-arx="applinks:app">
+                    <i v-if="settings.appLinks.saved" :style="{ background: settings.appLinks.picker?.apps[0]?.color ?? '#d97757' }">{{ settings.appLinks.name[0] }}</i>
+                    <ArxSymbol v-else-if="settings.appLinks.name" name="app.dashed" class="is-dashed" />
+                    <ArxSymbol v-else name="plus.circle" />
+                  </span>
+                  <ArxControlField caption="Name" :value="settings.appLinks.name" prompt="Claude" />
+                  <ArxControlField caption="Scheme" :value="settings.appLinks.scheme" prompt="claude" />
+                  <span class="handler__remove"><ArxSymbol name="minus.circle.fill" /></span>
+                </div>
+                <div class="handler__line">
+                  <ArxControlField caption="Host" prompt="Any host" />
+                  <ArxControlField caption="Path prefix" prompt="Any path" />
+                </div>
+                <code v-if="settings.appLinks.scheme" class="handler__catches">Catches {{ settings.appLinks.scheme }}://…</code>
+                <template v-if="settings.appLinks.saved">
+                  <div class="handler__line">
+                    <ArxControlButton size="small" data-arx="applinks:add-profile">Add profile</ArxControlButton>
+                    <i class="handler__gap" />
+                    <span class="handler__enabled">Enabled</span>
+                    <ArxControlSwitch on size="mini" />
+                  </div>
+                  <div v-for="route in settings.appLinks.routes" :key="route.title" class="handler__route is-new">
+                    <div class="handler__line">
+                      <i class="glyph"><ArxSymbol name="arrow.turn.down.right" /></i>
+                      <span>{{ route.title }}</span>
+                      <i class="handler__gap" />
+                      <ArxControlPopup :data-arx="`route:${route.title}`">{{ route.handling }}</ArxControlPopup>
+                      <ArxControlButton v-if="route.title !== 'Otherwise'" size="small">Remove</ArxControlButton>
+                    </div>
+                    <div v-if="route.script" class="handler__script">
+                      <ArxControlField :value="route.script.text" prompt="fxclaude open-url work &quot;$1&quot;" :focused="route.script.focused" mono data-arx="applinks:script" />
+                      <div class="handler__line">
+                        <small v-if="route.script.focused && !route.script.text">Tab to use the example</small>
+                        <small v-else>The link is <code>$1</code>. Quote it.</small>
+                        <i class="handler__gap" />
+                        <ArxControlButton size="small" :disabled="!route.script.text">Test</ArxControlButton>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+                <!-- The app picker, a popover under the app's tile -->
+                <div v-if="settings.appLinks.picker" class="picker" data-arx="applinks:picker">
+                  <div class="picker__search"><ArxControlField symbol="magnifyingglass" :value="settings.appLinks.picker.query" prompt="Search apps" :focused="!!settings.appLinks.picker.query" /></div>
+                  <div class="picker__list">
+                    <small>Apps with Links</small>
+                    <span v-for="(app, index) in apps" :key="app.name" class="picker__option" :class="{ 'is-on': index === settings.appLinks.picker.highlighted }">
+                      <i :style="{ background: app.color }">{{ app.name[0] }}</i>{{ app.name }}<code>{{ app.scheme }}://</code>
+                    </span>
+                  </div>
+                  <div class="picker__footer"><ArxControlButton size="small">Choose…</ArxControlButton></div>
+                </div>
+              </div>
+              <div v-else class="group"><p class="group__empty">No handlers. Links for other apps ask with Chrome's dialog.</p></div>
+              <p class="footer">When a page opens a link for another app, such as a sign-in that ends in Claude, a handler decides what happens: open the app, or run your script. The page's profile picks the handling.</p>
+            </section>
+          </div>
+        </div>
+      </template>
+
+      <!-- Links › Air Traffic Control: each route is a card of its own, its URL and how it
+           matches, then Open in a window first and where in it; Otherwise last, then the tester. -->
       <template v-else-if="settings.pane === 'links'">
-        <header><span><b>Links</b><small>Where links open</small></span></header>
-        <h3>Air Traffic Control<span class="button" data-arx="setting:new-route">New Route…</span></h3>
-        <div class="group">
-          <div v-for="route in settings.routes" :key="route.host" class="line is-new"><Icon name="raycast:globe-01" /><span class="line__text">{{ route.host }}<small>Opens in {{ route.space }}, {{ route.open }}</small></span><span class="switch is-on"><i /></span></div>
-        </div>
-        <h3>Test a link</h3>
-        <div class="group">
-          <div class="line" data-arx="setting:tester"><span class="field-inline">{{ settings.tester.text || 'Paste a link…' }}</span></div>
-          <div v-if="settings.tester.result" class="line is-new"><Icon name="raycast:arrow-right" /><span class="line__text">{{ settings.tester.result }}</span></div>
-        </div>
-      </template>
-
-      <template v-else-if="settings.pane === 'passwords'">
-        <header><Icon name="raycast:chevron-left" /><span><b>Passwords</b><small>Profiles › Personal</small></span>
-          <span class="search" :class="{ 'is-open': settings.passwordQuery }" data-arx="passwords:search"><Icon name="raycast:magnifying-glass" />{{ settings.passwordQuery }}</span>
-        </header>
-        <div class="group">
-          <div v-for="row in passwords" :key="row.site" class="line is-new" :data-arx="`password:${row.site}`">
-            <Icon name="raycast:key" /><span class="line__text">{{ row.site }}<small>{{ row.user }}</small></span>
-            <code>{{ row.shown ? 'river-maple-42!' : '••••••••••' }}</code>
-            <Icon name="raycast:ellipsis" :data-arx="`password-more:${row.site}`" />
+        <ArxControlHeaderBar class="settings__bar" title="Air Traffic Control" subtitle="Links" :height="52" back>
+          <ArxControlRaised symbol="plus" data-arx="setting:new-route" />
+        </ArxControlHeaderBar>
+        <div class="settings__view">
+          <div class="settings__column">
+            <p class="footer is-flush">Choose where links from other apps, and pages sent with Route Current URL, open: a space and a main window or Little Arx, which uses that space's profile.</p>
+            <section class="routes">
+              <h3>Routes</h3>
+              <div v-for="(route, index) in settings.routes" :key="index" class="group route" :data-arx="`route-card:${index}`">
+                <div class="route__line">
+                  <i class="glyph"><ArxSymbol name="link" /></i><span>URL</span>
+                  <ArxControlPopup>{{ route.match }}</ArxControlPopup>
+                  <ArxControlField :value="route.pattern" prompt="github.com/capturecontext" :focused="route.focused" :data-arx="`route-pattern:${index}`" />
+                  <ArxControlSwitch v-if="!route.focused" on size="mini" />
+                  <span class="route__remove"><ArxSymbol name="minus.circle.fill" /></span>
+                </div>
+                <div class="route__line is-indented">
+                  <i class="glyph"><ArxSymbol name="arrow.turn.down.right" /></i><span>Open in</span>
+                  <span class="route__pickers">
+                    <ArxControlPopup :symbol="destination(route.window)" :data-arx="`route-window:${index}`">{{ route.window }}</ArxControlPopup>
+                    <ArxControlPopup v-if="route.profile" :symbol="destination(route.profile, 'person.crop.circle')" :data-arx="`route-profile:${index}`">{{ route.profile }}</ArxControlPopup>
+                    <ArxControlPopup :symbol="destination(route.space, 'square.stack')" :data-arx="`route-space:${index}`">{{ route.space }}</ArxControlPopup>
+                  </span>
+                </div>
+              </div>
+              <div class="group route">
+                <div class="route__line">
+                  <i class="glyph"><ArxSymbol name="arrow.turn.down.right" /></i><span>Otherwise</span>
+                  <span class="route__pickers">
+                    <ArxControlPopup symbol="rectangle.inset.topright.filled">Little Arx</ArxControlPopup>
+                    <ArxControlPopup symbol="clock.arrow.circlepath">Most Recent Profile</ArxControlPopup>
+                    <ArxControlPopup symbol="clock.arrow.circlepath">Most Recent Space</ArxControlPopup>
+                  </span>
+                </div>
+              </div>
+              <p class="footer">A route matches a domain, with an optional port and path, such as localhost:3000 or github.com/capturecontext. The first matching route that's on wins; Otherwise takes every other link.</p>
+            </section>
+            <section class="tester">
+              <ArxControlField caption="Test a link" :value="settings.tester.text" prompt="https://capturecontext.dev/post?key=value#section" data-arx="setting:tester" />
+              <p class="footer">Shows where a link would open from the space in front, without opening it.</p>
+              <p v-if="settings.tester.result" class="tester__result is-new">{{ settings.tester.result }}<span v-if="settings.tester.destination">{{ settings.tester.destination }}</span></p>
+            </section>
           </div>
         </div>
-        <div class="settings__actions"><span class="button" data-arx="passwords:add">Add Password…</span><span class="button" data-arx="passwords:import">Import…</span></div>
       </template>
 
+      <!-- MCP › Clients -->
       <template v-else-if="settings.pane === 'agents'">
-        <header><span><b>Clients</b><small>MCP</small></span></header>
-        <p class="settings__intro">Connect a trusted assistant on this Mac to selected browser context. New clients have no access until you grant it.</p>
-        <div class="group">
-          <div v-for="agent in settings.agents" :key="agent.name" class="line is-link is-new" :data-arx="`agent:${agent.name}`"><Icon name="raycast:terminal" /><span class="line__text">{{ agent.name }}<small>{{ agent.detail }}</small></span><Icon name="raycast:chevron-right" /></div>
+        <ArxControlHeaderBar class="settings__bar" title="Clients" subtitle="MCP" :height="52" back>
+          <ArxControlRaised symbol="plus" />
+        </ArxControlHeaderBar>
+        <div class="settings__view">
+          <div class="settings__column">
+            <section>
+              <p class="lead">Connect a trusted assistant on this Mac to selected browser context. New clients have no access until you grant it.</p>
+              <div class="group">
+                <div v-for="agent in settings.agents" :key="agent.name" class="row is-drill is-new" :data-arx="`agent:${agent.name}`">
+                  <i><ArxSymbol name="app.connected.to.app.below.fill" /></i><span class="row__text">{{ agent.name }}</span><small class="row__summary">{{ agent.detail }}</small><ArxSymbol name="chevron.right" weight="semibold" class="row__chevron" />
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </template>
 
+      <!-- Developer -->
       <template v-else>
-        <header><span><b>Developer</b><small>For building web pages</small></span></header>
-        <div class="group">
-          <div class="line" data-arx="setting:developer-mode"><span>Developer mode<small>DevTools, the developer header on local pages, and pages that explain local errors.</small></span><span class="switch" :class="{ 'is-on': settings.developerMode }"><i /></span></div>
-          <div class="line"><span>Highlight local tabs</span><span class="switch is-on"><i /></span></div>
-          <div class="line"><span>Developer header on local pages</span><span class="switch" :class="{ 'is-on': settings.developerMode }"><i /></span></div>
+        <ArxControlHeaderBar class="settings__bar" title="Developer" :subtitle="pane?.detail" :height="52" tint="orange" symbol="hammer.fill" />
+        <div class="settings__view">
+          <div class="settings__column">
+            <section>
+              <div class="group">
+                <div class="row" data-arx="setting:developer-mode"><span class="row__text">Developer mode<small>Shows Developer Tools and Inspect Element for pages in every profile. Each inspector opens in its own window.</small></span><ArxControlSwitch :on="settings.developerMode" /></div>
+                <div class="row"><span class="row__text">Developer header on local pages<small>Pages on a local address with a port show their full address and developer buttons above the page.</small></span><ArxControlSwitch on /></div>
+                <div class="row"><span class="row__text">Allow JavaScript from AppleScript<small>Scripts can run JavaScript in your tabs with execute. Private windows never allow it.</small></span><ArxControlSwitch /></div>
+                <div class="row"><span class="row__text">Highlight local tabs<small>Sidebar tabs on localhost, 127.0.0.1, [::1], *.localhost, *.local, *.test or a private-network address get a yellow and black border and show their host and port.</small></span><ArxControlSwitch on /></div>
+                <div class="row"><span class="row__text">Open Developer Tools</span><span class="row__keys">⌥⌘I</span></div>
+              </div>
+              <p class="footer">Developer mode never turns off certificate checks, same-origin protections or Chromium's sandbox.</p>
+            </section>
+            <section>
+              <div class="group">
+                <div class="row"><span class="row__text">Reloading<small>Reload Ignoring Cache revalidates the page and its resources; Clear Cache and Reload also clears the profile’s HTTP cache.</small></span></div>
+                <div class="row"><span class="row__text">Local development<small>Arx doesn’t trust self-signed certificates: use http on localhost, or add your development certificate to Keychain Access.</small></span></div>
+              </div>
+            </section>
+          </div>
         </div>
       </template>
     </main>
 
+    <!-- A profile's sheets -->
     <Transition name="sheet">
-      <div v-if="settings.sheet" class="dim">
-        <div v-if="settings.sheet === 'site'" class="sheet">
-          <header class="sheet__header"><span class="sheet__close"><Icon name="raycast:xmark" /></span><span><b>Site Settings</b><small>Profiles › Personal</small></span></header>
-          <p class="sheet__intro">Permissions and page zoom for Personal. Other profiles keep their own.</p>
-          <h4>By Default</h4>
-          <div class="group">
-            <div v-for="row in settings.defaults" :key="row.label" class="line"><span>{{ row.label }}</span><span class="popup" :data-arx="`default:${row.label}`">{{ row.value }}<Icon name="raycast:chevron-up-down" /></span></div>
+      <div v-if="sheet" class="dim">
+        <div v-if="sheet === 'site'" class="sheet is-site">
+          <ArxControlHeaderBar title="Site Settings" subtitle="Profiles › Personal" tint="indigo" symbol="hand.raised" close>
+            <ArxControlRaised symbol="magnifyingglass" />
+          </ArxControlHeaderBar>
+          <div class="sheet__body is-site">
+            <p class="sheet__intro">Permissions and page zoom for Personal. Other profiles keep their own.</p>
+            <section>
+              <h4>By Default</h4>
+              <p class="sheet__caption">What a site gets when it hasn't got its own setting. Sites that ask show a prompt first.</p>
+              <div class="group is-compact">
+                <div v-for="row in settings.defaults" :key="row.label" class="line"><span>{{ row.label }}</span><ArxControlPopup native :width="81" :data-arx="`default:${row.label}`">{{ row.value }}</ArxControlPopup></div>
+              </div>
+            </section>
+            <section>
+              <h4>Sites<ArxControlButton kind="native" data-arx="add-site">Add Site…</ArxControlButton></h4>
+              <div v-if="settings.sites.length" class="group is-compact">
+                <div v-for="site in settings.sites" :key="site.host" class="site is-new">
+                  <div class="line"><ArxSymbol name="globe" class="site__globe" /><span>https://{{ site.host }}</span><ArxControlButton kind="native">Remove</ArxControlButton></div>
+                  <div class="line is-exception"><span>{{ site.permission }}</span><ArxControlPopup native :width="81">{{ site.value }}</ArxControlPopup><ArxSymbol name="minus.circle" class="site__minus" /></div>
+                </div>
+              </div>
+              <p v-else class="sheet__empty">No site has its own permissions yet. Sites you allow or block from a prompt appear here.</p>
+            </section>
+            <section>
+              <h4>Page Zoom<ArxControlButton kind="native">Add Site…</ArxControlButton></h4>
+              <div class="group is-compact"><div class="line"><span>Default zoom</span><ArxControlPopup native :width="84" data-arx="default-zoom">{{ settings.defaultZoom }}</ArxControlPopup></div></div>
+            </section>
+            <section>
+              <h4>Devices</h4>
+              <p class="sheet__caption">USB, HID, serial and Bluetooth devices sites in this profile may use. Forget one and the site has to ask again.</p>
+              <div class="group is-compact"><div class="line is-dim"><span>No site may use a device.</span></div></div>
+            </section>
           </div>
-          <h4>Sites<span class="button" data-arx="add-site">Add Site…</span></h4>
-          <div v-if="settings.sites.length" class="group">
-            <div v-for="site in settings.sites" :key="site.host" class="line is-new">
-              <span>https://{{ site.host }}<small>{{ site.permission }}</small></span><span class="popup">{{ site.value }}<Icon name="raycast:chevron-up-down" /></span>
-            </div>
-          </div>
-          <p v-else class="sheet__empty">No site has its own permissions yet.</p>
-          <h4>Page Zoom<span class="button">Add Site…</span></h4>
-          <div class="group"><div class="line"><span>Default zoom</span><span class="popup" data-arx="default-zoom">{{ settings.defaultZoom }}<Icon name="raycast:chevron-up-down" /></span></div></div>
 
           <Transition name="sheet">
             <div v-if="settings.addSite" class="dim is-inner">
               <div class="sheet is-small">
-                <b>Add a Site Permission</b>
-                <span class="field" :class="{ 'is-empty': !settings.addSite.text }"><small>Site</small>{{ settings.addSite.text || 'example.com' }}<i v-if="settings.addSite.text" /></span>
+                <b class="sheet__title">Add a Site Permission</b>
+                <ArxControlField caption="Site" :value="settings.addSite.text" prompt="example.com" focused />
                 <div class="group">
-                  <div class="line"><span>Permission</span><span class="popup">Camera<Icon name="raycast:chevron-up-down" /></span></div>
-                  <div class="line"><span>Setting</span><span class="popup">Allow<Icon name="raycast:chevron-up-down" /></span></div>
+                  <div class="row"><span class="row__text">Permission</span><ArxControlPopup native :width="150">Camera</ArxControlPopup></div>
+                  <div class="row"><span class="row__text">Setting</span><ArxControlPopup native :width="81">Allow</ArxControlPopup></div>
                 </div>
-                <div class="sheet__buttons"><span class="button">Cancel</span><span class="button is-primary" data-arx="add-site:add">Add</span></div>
+                <div class="sheet__buttons"><ArxControlButton size="large" hint="esc">Cancel</ArxControlButton><ArxControlButton kind="primary" size="large" hint="↩" data-arx="add-site:add">Add</ArxControlButton></div>
               </div>
             </div>
           </Transition>
         </div>
 
-        <div v-else class="sheet">
-          <header class="sheet__header is-plain"><span><b>Clear Browsing Data</b><small>Removes data from the Personal profile on this Mac.</small></span></header>
-          <div class="group"><div class="line"><span>Time range</span><span class="popup" data-arx="range">{{ settings.range }}<Icon name="raycast:chevron-up-down" /></span></div></div>
-          <div class="checks">
-            <div v-for="row in settings.rows" :key="row.label" class="check" :data-arx="`clear:${row.label}`">
-              <i :class="{ 'is-on': row.checked }"><Icon v-if="row.checked" name="raycast:check" /></i>
-              <span><b>{{ row.label }}</b><small>{{ row.detail }}</small><small class="count">{{ row.count }}</small></span>
+        <div v-else-if="sheet === 'passwords'" class="sheet is-passwords">
+          <ArxControlHeaderBar title="Passwords" subtitle="Profiles › Personal" tint="indigo" symbol="key" close>
+            <ArxControlRaised shape="capsule" data-arx="passwords:add">Add Password…</ArxControlRaised>
+            <ArxControlRaised shape="capsule" data-arx="passwords:import">Import…</ArxControlRaised>
+            <!-- ArxHeaderSearch: a tile that opens into a field 260 wide. -->
+            <span class="search" :class="{ 'is-open': settings.passwordQuery }" data-arx="passwords:search">
+              <ArxSymbol name="magnifyingglass" weight="medium" />
+              <template v-if="settings.passwordQuery"><span>{{ settings.passwordQuery }}<i /></span><ArxSymbol name="xmark.circle.fill" class="search__clear" /></template>
+            </span>
+          </ArxControlHeaderBar>
+          <div class="sheet__body is-passwords">
+            <p class="sheet__intro">Saved in Personal only. Other profiles can't see or use them.</p>
+            <div v-if="passwords.length" class="group is-compact">
+              <div v-for="row in passwords" :key="row.site" class="line is-password is-new" :data-arx="`password:${row.site}`">
+                <ArxSymbol name="key.fill" class="password__key" />
+                <span class="password__text">{{ row.site }}<small>{{ row.user }}</small></span>
+                <ArxControlButton kind="native" :data-arx="`password-copy:${row.site}`">Copy Password</ArxControlButton>
+                <span class="password__more" :data-arx="`password-more:${row.site}`"><ArxSymbol name="ellipsis.circle" /><ArxSymbol name="chevron.down" weight="bold" class="password__arrow" /></span>
+              </div>
             </div>
+            <p v-else class="sheet__empty is-tall">No passwords match</p>
           </div>
-          <p class="sheet__note">Saved passwords aren’t cleared here. Manage them in Passwords.</p>
-          <div class="sheet__buttons"><span class="button">Cancel</span><span class="button is-destructive" data-arx="clear-data">Clear Data</span></div>
+          <p v-if="settings.passwordNotice" class="sheet__notice">{{ settings.passwordNotice }}</p>
+
+          <!-- Show Password, after Touch ID -->
+          <Transition name="sheet">
+            <div v-if="revealed" class="dim is-inner">
+              <div class="sheet is-small is-reveal">
+                <b class="sheet__title">Password for {{ revealed.site }}</b>
+                <span class="reveal__user">{{ revealed.user }}</span>
+                <code class="reveal__password">river-maple-42!</code>
+                <small class="reveal__note">Arx hides it again when you close this.</small>
+                <div class="sheet__buttons"><ArxControlButton kind="primary" size="large" hint="↩" data-arx="password-close">Close</ArxControlButton></div>
+              </div>
+            </div>
+          </Transition>
+        </div>
+
+        <div v-else class="sheet is-clear">
+          <ArxControlHeaderBar title="Clear Browsing Data" subtitle="Profiles › Personal" tint="indigo" symbol="trash" close />
+          <div class="sheet__body is-clear">
+            <p class="sheet__intro">Removes data from the Personal profile on this Mac.</p>
+            <div class="group is-compact"><div class="line"><span>Time range</span><ArxControlPopup native :width="130" data-arx="range">{{ settings.range }}</ArxControlPopup></div></div>
+            <div class="group is-compact">
+              <div v-for="row in settings.rows" :key="row.label" class="check" :data-arx="`clear:${row.label}`">
+                <ArxControlCheckbox :on="row.checked" />
+                <span>{{ row.label }}<small>{{ row.detail }}</small><small class="check__count">{{ row.count }}</small></span>
+              </div>
+            </div>
+            <p class="sheet__note">Saved passwords aren’t cleared here. Manage them in Passwords.</p>
+          </div>
+          <div class="sheet__footer"><ArxControlButton kind="primary" role="destructive" size="large" hint="↩" data-arx="clear-data">Clear Data</ArxControlButton></div>
         </div>
       </div>
     </Transition>
@@ -202,656 +413,443 @@ const panes = [
 </template>
 
 <style scoped>
+/* The window is 900 × 680 with a 220 sidebar, centered over the browser window. Its ground
+   is the browser window's own material; a group is white at 75% on it in light and at 6%
+   in dark, with a hairline; a sheet is the system's window background. */
 .settings {
+  --arx-group: rgb(255 255 255 / .75);
+  --arx-group-edge: rgb(0 0 0 / .08);
+  --arx-divider: rgb(0 0 0 / .1);
+  --arx-sheet: rgb(236 236 236);
+  --arx-red: rgb(235 76 70);
+
   position: absolute;
-  top: 44px;
+  top: 60px;
   left: 190px;
   display: flex;
   width: 900px;
-  height: 712px;
+  height: 680px;
   overflow: hidden;
-  border-radius: 12px;
-  background: var(--arx-command);
+  border-radius: 16px;
+  background: var(--arx-window-tint), var(--arx-wallpaper), var(--arx-desktop);
   box-shadow: 0 0 0 .5px rgb(0 0 0 / .25), 0 24px 70px rgb(0 0 0 / .32);
   color: var(--arx-text);
   font-size: 13px;
+  line-height: 16px;
 }
 
-.lights {
+:root[data-theme="dark"] .settings {
+  --arx-group: rgb(255 255 255 / .06);
+  --arx-group-edge: rgb(255 255 255 / .07);
+  --arx-divider: rgb(255 255 255 / .1);
+  --arx-sheet: rgb(30 30 30);
+  --arx-red: rgb(235 83 78);
+}
+
+/* The sidebar: the search field 40 from the top, then rows 30 high, 2 apart. */
+.settings__sidebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 221px;
+  padding: 0 12px 12px;
+  border-right: 1px solid var(--arx-divider);
+  background: color-mix(in srgb, var(--arx-text) 3%, transparent);
+}
+
+.settings__lights {
+  position: absolute;
+  top: 13px;
+  left: 13px;
   display: flex;
   gap: 8px;
-  margin: 2px 0 14px 4px;
 }
 
-.lights i {
-  width: 12px;
-  height: 12px;
+.settings__lights i {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #ff5f57;
+  background: color-mix(in srgb, var(--arx-text) 14%, transparent);
+  box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12);
 }
 
-.lights i:nth-child(2) { background: #febc2e; }
-.lights i:nth-child(3) { background: #28c840; }
-
-.settings__sidebar {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  width: 220px;
-  padding: 14px 12px;
-  background: color-mix(in srgb, var(--arx-window-top) 80%, transparent);
-  box-shadow: 1px 0 0 var(--arx-hairline);
-}
+.settings__lights i:first-child { background: #ff5f57; }
 
 .settings__search {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  height: 28px;
-  margin-bottom: 10px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--arx-text) 6%, transparent);
-  color: var(--arx-secondary);
+  gap: 15px;
+  height: 36px;
+  margin: 40px 0 6px;
+  padding-left: 13px;
+  border-radius: 10.08px;
+  background: color-mix(in srgb, var(--arx-text) 5%, transparent);
+  color: color-mix(in srgb, var(--arx-text) 62%, transparent);
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.settings__search :deep(svg) {
-  width: 13px;
+.settings__search i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
 }
 
 .settings__pane {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   height: 30px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: 8.4px;
 }
 
 .settings__pane.is-on {
-  background: color-mix(in srgb, var(--arx-text) 9%, transparent);
+  background: color-mix(in srgb, var(--arx-text) 10%, transparent);
 }
 
-.settings__pane i {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  color: #fff;
-}
-
-.settings__pane :deep(svg) {
-  width: 12px;
-}
-
+/* The pane: its bar 32 from the top and 52 high, a hairline under it, and under that a
+   column 620 wide that scrolls. */
 .settings__main {
+  position: relative;
   flex: 1;
-  padding: 0 40px;
+  min-width: 0;
+}
+
+.settings__bar {
+  margin-top: 32px;
+  box-shadow: 0 1px 0 var(--arx-divider);
+}
+
+.settings__view {
+  position: absolute;
+  inset: 84px 0 0;
   overflow: hidden;
 }
 
-.settings__main header {
+.settings__column {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 620px;
+  margin: 0 auto;
+  padding: 16px 0 24px;
+  transition: transform .5s cubic-bezier(.3, .7, .2, 1);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+h3 {
+  margin: 0;
+  padding: 0 14px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.footer,
+.lead {
+  margin: 0;
+  padding: 0 14px;
+  color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.lead {
+  font-size: 13px;
+  line-height: 16px;
+}
+
+/* A page's own description lines up with its cards' edges. */
+.footer.is-flush {
+  padding: 0;
+}
+
+/* SettingsGroup: rows at least 52 high with 8 above and below, on a card that pads them
+   14 at each side, so the dividers stop short of its edges. */
+.group {
+  position: relative;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--arx-group);
+  box-shadow: 0 0 0 .5px var(--arx-group-edge);
+}
+
+.group.is-editor {
+  padding: 0;
+}
+
+.group__empty {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--arx-secondary);
+}
+
+.row {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 64px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px 0;
 }
 
-.settings__main header :deep(svg) {
-  width: 16px;
+.row + .row,
+.line + .line,
+.site + .site,
+.check + .check {
+  border-top: 1px solid var(--arx-divider);
 }
 
-header > span:not(.search) {
-  display: grid;
-  line-height: 1.2;
-}
-
-header b {
-  font-size: 15px;
-}
-
-header small {
-  color: var(--arx-secondary);
-  font-size: 11px;
-}
-
-h3,
-h4 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 20px 0 8px;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.group {
-  border-radius: 10px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline);
-}
-
-.line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 14px;
-  border-top: 1px solid var(--arx-hairline);
-}
-
-.line:first-child {
-  border-top: 0;
-}
-
-.line > span:first-child,
-.line.is-link > span {
+.row__text {
   display: grid;
   flex: 1;
+  gap: 2px;
+  min-width: 0;
+  /* Spacer(minLength: 16) between the text and the control */
+  margin-right: 28px;
 }
 
-.line small {
+.row small {
   color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.row__folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--arx-secondary);
+}
+
+.row__keys {
+  color: var(--arx-secondary);
+}
+
+/* A drill-down row: its symbol in a 20 frame, and a chevron at the end. */
+.row.is-drill {
+  gap: 10px;
+}
+
+.row.is-drill i,
+.glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  color: var(--arx-secondary);
+}
+
+.glyph {
+  width: 18px;
+}
+
+.row__chevron {
+  color: var(--arx-tertiary);
   font-size: 11px;
 }
 
-.line.is-link :deep(svg) {
-  width: 15px;
-  color: var(--arx-secondary);
-}
-
-.line.is-new {
+.is-new {
   animation: row-in .35s ease-out;
 }
 
-.line em {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--arx-secondary);
-  font-style: normal;
-}
-
-.line em :deep(svg) {
-  width: 14px;
-}
-
-.button {
-  padding: 4px 12px;
-  border-radius: 7px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 1px 1px rgb(0 0 0 / .06);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.button.is-danger {
-  color: #e5484d;
-}
-
-.button.is-primary {
-  background: #0a63e0;
-  color: #fff;
-}
-
-.button.is-destructive {
-  background: #e5484d;
-  color: #fff;
-}
-
-.settings__scroll {
-  transition: transform .5s cubic-bezier(.3, .7, .2, 1);
-}
-
-.line__text {
-  display: grid;
-  flex: 1;
-  line-height: 1.3;
-}
-
-.switch {
-  position: relative;
-  flex: none;
-  width: 32px;
-  height: 19px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--arx-text) 18%, transparent);
-  transition: background .2s;
-}
-
-.switch i {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .3);
-  transition: left .2s cubic-bezier(.3, .7, .2, 1.2);
-}
-
-.switch.is-on {
-  background: #34c759;
-}
-
-.switch.is-on i {
-  left: 15px;
-}
-
-.field-inline {
-  color: var(--arx-secondary);
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 12px;
-}
-
-.search {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 28px;
-  height: 28px;
-  margin-left: auto;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--arx-text) 6%, transparent);
-  transition: min-width .25s;
-}
-
-.search.is-open {
-  min-width: 180px;
-}
-
-.search :deep(svg) {
-  width: 13px;
-}
-
-.line code {
-  color: var(--arx-secondary);
-  font-size: 12px;
-}
-
-.settings__actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.settings__intro {
-  margin: 0 0 12px;
-  color: var(--arx-secondary);
-}
-
-h3 .button {
-  font-size: 12px;
-}
-
-.toggle {
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--arx-text) 18%, transparent);
-}
-
-.popup {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 7px 3px 10px;
-  border-radius: 7px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 1px 1px rgb(0 0 0 / .06);
-}
-
-.popup :deep(svg) {
-  width: 10px;
-}
-
-.dim {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  justify-items: center;
-  align-items: start;
-  padding-top: 40px;
-  background: rgb(0 0 0 / .12);
-}
-
-.sheet {
-  position: relative;
-  width: 560px;
-  max-height: 620px;
-  padding: 20px 22px;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 20px 50px rgb(0 0 0 / .25);
-}
-
-.sheet.is-small {
-  display: grid;
-  gap: 14px;
-  width: 400px;
-}
-
-.dim.is-inner {
-  border-radius: 14px;
-  padding-top: 120px;
-}
-
-.sheet__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.sheet__close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline);
-}
-
-.sheet__close :deep(svg) {
-  width: 13px;
-}
-
-.sheet__intro,
-.sheet__empty,
-.sheet__note {
-  margin: 6px 0;
-  color: var(--arx-secondary);
-  font-size: 12px;
-}
-
-.sheet__empty {
-  padding: 10px 0;
-  text-align: center;
-}
-
-.sheet__buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.field {
-  display: grid;
-  padding: 6px 12px;
-  border-radius: 10px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #0a63e0 70%, transparent);
-  font-size: 14px;
-}
-
-.field small {
-  color: var(--arx-secondary);
-  font-size: 11px;
-}
-
-.field.is-empty {
-  color: var(--arx-secondary);
-}
-
-.field i {
-  display: none;
-}
-
-.checks {
-  display: grid;
-  gap: 4px;
-  margin: 14px 0 6px;
-}
-
-.check {
-  display: flex;
-  gap: 10px;
-  padding: 6px 4px;
-}
-
-.check i {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-top: 1px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--arx-hairline-strong);
-  background: var(--arx-glass);
-  color: #fff;
-}
-
-.check i.is-on {
-  background: #0a63e0;
-  box-shadow: none;
-}
-
-.check i :deep(svg) {
-  width: 11px;
-}
-
-.check span {
-  display: grid;
-  line-height: 1.35;
-}
-
-.check b {
-  font-weight: 500;
-}
-
-.check small {
-  color: var(--arx-secondary);
-  font-size: 11px;
-}
-
-.check .count {
-  color: var(--arx-text);
-  font-weight: 500;
-}
-
-.sheet-enter-active,
-.sheet-leave-active {
-  transition: opacity .25s;
-}
-
-.sheet-enter-active .sheet,
-.sheet-leave-active .sheet {
-  transition: transform .3s cubic-bezier(.2, .9, .3, 1);
-}
-
-.sheet-enter-from,
-.sheet-leave-to {
-  opacity: 0;
-}
-
-.sheet-enter-from .sheet,
-.sheet-leave-to .sheet {
-  transform: translateY(-24px);
-}
-
 @keyframes row-in {
-  from { opacity: 0; background: color-mix(in srgb, #0a63e0 12%, transparent); }
+  from { opacity: 0; }
 }
 
-.settings__custom {
-  height: 100%;
-  transition: transform .5s cubic-bezier(.3, .7, .2, 1);
+/* Air Traffic Control: a route's two lines, 8 apart, with 10 above and below. */
+.routes {
+  gap: 22px;
 }
 
-.settings__add {
+.routes h3 {
+  margin-bottom: -16px;
+}
+
+.routes .footer {
+  margin-top: -16px;
+}
+
+.route {
   display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.route__line,
+.handler__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.route__line.is-indented {
+  padding-left: 26px;
+}
+
+.route__pickers {
+  display: flex;
+  gap: 8px;
   margin-left: auto;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--arx-text) 6%, transparent);
+}
+
+.route__remove,
+.handler__remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--arx-secondary);
+}
+
+/* A route's Remove is a small plain Arx button around the symbol. */
+.route__remove {
+  width: 29px;
+  font-size: 11.5px;
+}
+
+.tester__result {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0 14px;
 }
 
 /* An App Links handler card */
 .handler {
-  position: relative;
-}
-
-.handler .line {
-  gap: 12px;
-}
-
-.handler .line > span:first-child {
-  display: inline-flex;
-  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
 }
 
 .handler__app {
+  display: grid;
+  flex: none;
   place-items: center;
-  justify-content: center;
-  align-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--arx-text) 6%, transparent);
+  border-radius: 14.56px;
+  background: var(--arx-group);
+  box-shadow: inset 0 0 0 .5px var(--arx-group-edge);
   color: var(--arx-secondary);
+  font-size: 20px;
+}
+
+.handler__app .is-dashed {
   font-size: 22px;
+}
+
+/* The chosen app's own icon, 30 across. */
+.handler__app i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 16px;
+  font-style: normal;
   font-weight: 700;
 }
 
-.handler__app.is-set {
-  background: #d97757;
-  color: #fff;
-}
-
-.handler__app :deep(svg) {
-  width: 22px;
-  height: 22px;
-}
-
-.handler .handler__field,
-.handler .line > .handler__field:first-child {
-  display: grid;
-  flex: 1;
-  gap: 1px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--arx-hairline-strong);
-}
-
-.handler__field.is-empty {
-  color: color-mix(in srgb, var(--arx-text) 38%, transparent);
-}
-
-.handler__remove {
-  flex: none;
-  width: 16px;
+.handler__catches {
   color: var(--arx-secondary);
-}
-
-.handler code {
-  color: var(--arx-secondary);
-  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  line-height: 14px;
 }
 
 .handler__gap {
   flex: 1;
 }
 
-.handler .line.handler__script {
+.handler__enabled {
+  color: var(--arx-secondary);
+}
+
+.handler__route {
   display: grid;
   gap: 6px;
-  padding-left: 40px;
-  border-top: 0;
 }
 
-.handler .line > .handler__code:first-child {
-  display: block;
-  padding: 6px 10px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--arx-hairline-strong);
-  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+.handler__script {
+  display: grid;
+  gap: 6px;
+  padding-left: 26px;
 }
 
-.handler__code.is-empty {
-  color: color-mix(in srgb, var(--arx-text) 38%, transparent);
+.handler__script small {
+  color: var(--arx-secondary);
+  font-size: 11px;
 }
 
-.handler .line > .handler__code.is-focused {
-  box-shadow: 0 0 0 2px rgb(10 99 224 / .7);
+.handler__script code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-.handler__picker {
+/* The app picker: a popover 320 wide with a search field, the apps, and Choose…. */
+.picker {
   position: absolute;
-  top: 62px;
+  top: 68px;
   left: 14px;
   z-index: 2;
-  display: grid;
-  gap: 2px;
   width: 320px;
-  padding: 8px;
   border-radius: 12px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 14px 36px rgb(0 0 0 / .24);
+  background: var(--arx-menu);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(30px) saturate(1.6);
   animation: row-in .2s ease-out;
 }
 
-.handler__search {
+.picker__search {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
-  margin-bottom: 4px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--arx-hairline);
+  padding: 10px;
+  border-bottom: 1px solid var(--arx-divider);
 }
 
-.handler__search :deep(svg) {
-  width: 13px;
-  color: var(--arx-secondary);
+.picker__list {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
 }
 
-.handler__search em {
-  color: var(--arx-secondary);
-  font-style: normal;
-}
-
-.handler__search i {
-  width: 1.5px;
-  height: 14px;
-  margin-left: -7px;
-  background: #0a63e0;
-}
-
-.handler__picker > small {
-  padding: 2px 8px;
+.picker__list small {
+  padding: 6px 8px 2px;
   color: var(--arx-secondary);
   font-size: 11px;
   font-weight: 600;
+  line-height: 14px;
 }
 
-.handler__option {
+.picker__option {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 7px;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8.4px;
+  line-height: 20px;
 }
 
-.handler__option.is-on {
-  background: #0a63e0;
-  color: #fff;
+.picker__option.is-on {
+  background: color-mix(in srgb, var(--arx-accent) 24%, transparent);
 }
 
-.handler__option.is-on code {
-  color: rgb(255 255 255 / .75);
-}
-
-.handler__option i {
+.picker__option i {
   display: grid;
+  flex: none;
   place-items: center;
   width: 20px;
   height: 20px;
@@ -862,19 +860,314 @@ h3 .button {
   font-weight: 700;
 }
 
-.handler__option code {
+.picker__option code {
   margin-left: auto;
+  color: var(--arx-secondary);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
 }
 
-.handler__choose {
-  margin-top: 4px;
-  padding: 6px 8px 2px;
-  border-top: 1px solid var(--arx-hairline);
+.picker__footer {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--arx-divider);
+}
+
+/* A sheet drops over the window, which dims under it. Settings' sheets are 620 wide. */
+.dim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgb(0 0 0 / .2);
+}
+
+:root[data-theme="dark"] .dim {
+  background: rgb(0 0 0 / .4);
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 620px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--arx-sheet);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .22), 0 22px 60px rgb(0 0 0 / .32);
+}
+
+:root[data-theme="dark"] .sheet {
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .14), 0 0 0 .5px rgb(0 0 0 / .6), 0 22px 60px rgb(0 0 0 / .5);
+}
+
+.sheet.is-site { height: 620px; }
+.sheet.is-passwords { height: 560px; }
+.sheet.is-clear { height: 640px; }
+
+.sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 4px 24px 24px;
+  overflow: hidden;
+}
+
+.sheet__body.is-site { gap: 18px; }
+.sheet__body.is-clear { gap: 14px; }
+
+.sheet__intro,
+.sheet__empty {
+  margin: 0;
   color: var(--arx-secondary);
 }
 
+.sheet__empty {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  text-align: center;
+}
 
-.handler__app :deep(.iconify) { font-size: 22px; }
-.handler__remove { font-size: 16px; }
+.sheet__empty.is-tall {
+  min-height: 80px;
+}
 
+h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.sheet__caption,
+.sheet__note,
+.sheet__notice {
+  margin: 0;
+  color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.sheet__notice {
+  padding: 12px 24px;
+}
+
+.sheet__footer,
+.sheet__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sheet__footer {
+  padding: 12px 24px;
+}
+
+/* A sheet's own rows: the control and 4 above and below. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  padding: 4px 0;
+}
+
+.line > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.line.is-dim {
+  color: var(--arx-secondary);
+}
+
+.site__globe {
+  color: var(--arx-secondary);
+}
+
+.line.is-exception {
+  padding-left: 26px;
+  border-top: 0;
+  color: var(--arx-secondary);
+}
+
+.line.is-exception > :deep(.popup) {
+  color: var(--arx-text);
+}
+
+.site__minus {
+  width: 22px;
+  color: var(--arx-secondary);
+}
+
+.password__key {
+  color: var(--arx-secondary);
+}
+
+.password__text {
+  display: grid;
+  gap: 2px;
+}
+
+.password__text small {
+  color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.password__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  color: color-mix(in srgb, var(--arx-text) 80%, transparent);
+}
+
+.password__arrow {
+  color: var(--arx-secondary);
+  font-size: 7px;
+}
+
+/* Clear Browsing Data: a checkbox, then the name over what it removes and how much. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 6px 0;
+}
+
+.check span {
+  display: grid;
+  gap: 2px;
+}
+
+.check small {
+  color: var(--arx-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.check__count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ArxHeaderSearch: a raised tile that opens into a field. */
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border-radius: 13.5px;
+  background: linear-gradient(rgb(255 255 255 / .74), rgb(255 255 255 / .58));
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), inset 0 1px 0 rgb(255 255 255 / .9), 0 2px 5px rgb(0 0 0 / .08);
+  color: color-mix(in srgb, var(--arx-text) 85%, transparent);
+  font-size: 14px;
+  transition: width .25s cubic-bezier(.3, .7, .2, 1);
+}
+
+:root[data-theme="dark"] .search {
+  background: linear-gradient(rgb(255 255 255 / .11), rgb(255 255 255 / .075));
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / .06), inset 0 1px 0 rgb(255 255 255 / .1), 0 2px 5px rgb(0 0 0 / .3);
+}
+
+.search.is-open {
+  justify-content: flex-start;
+  width: 260px;
+  padding: 0 10px 0 13px;
+  font-size: 13px;
+}
+
+.search.is-open > :first-child {
+  color: var(--arx-secondary);
+}
+
+.search span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  color: var(--arx-text);
+}
+
+.search span i {
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1px;
+  background: var(--arx-accent);
+}
+
+.search__clear {
+  color: var(--arx-secondary);
+}
+
+/* A sheet over a sheet: Add a Site Permission (440), and a shown password (400). */
+.dim.is-inner {
+  border-radius: 20px;
+}
+
+.sheet.is-small {
+  gap: 14px;
+  width: 440px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.sheet.is-reveal {
+  gap: 12px;
+  width: 400px;
+}
+
+.sheet__title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.reveal__user,
+.reveal__note {
+  color: var(--arx-secondary);
+}
+
+.reveal__note {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.reveal__password {
+  min-height: 24px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity .25s;
+}
+
+.sheet-enter-active > .sheet,
+.sheet-leave-active > .sheet {
+  transition: transform .3s cubic-bezier(.2, .9, .3, 1);
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from > .sheet,
+.sheet-leave-to > .sheet {
+  transform: translateY(-24px);
+}
 </style>

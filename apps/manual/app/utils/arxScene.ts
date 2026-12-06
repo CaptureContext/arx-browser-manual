@@ -44,6 +44,10 @@ export interface Pointer {
   /** A short label beside the pointer, naming the gesture. */
   tag: { text: string, id: number } | null
   effects: Effect[]
+  /** Two fingertips on the trackpad that a scene moves itself, frame by frame, for a gesture the
+      window follows: slid by `dx`, `dy` window points, or, for a pinch, `spread` apart against
+      where they touched down (1 there). `null` lifts them. */
+  fingers?: { dx: number, dy: number, spread?: number } | null
 }
 
 export interface SceneContext {
@@ -60,8 +64,9 @@ export interface SceneContext {
   swipe: (delta: [number, number], options?: { at?: Target, ms?: number }) => Promise<void>
   /** A short label beside the pointer, naming a gesture that a pointer alone can't show. */
   label: (text: string) => void
-  /** Presses at a target and drags to another, with `hold` ms resting on the target. */
-  drag: (from: Target, to: Target, options: { hold?: number, onMove?: (x: number, y: number) => void }) => Promise<void>
+  /** Presses at a target and drags to another, with `hold` ms resting on the target. `via` are
+      points to pass on the way, each with its own rest, the item still held. */
+  drag: (from: Target, to: Target, options: { hold?: number, onMove?: (x: number, y: number) => void, via?: { to: Target, hold?: number, ms?: number }[] }) => Promise<void>
   /** Types `text` into `set`, one character at a time. */
   type: (text: string, set: (value: string) => void, options?: { from?: string, cps?: number }) => Promise<void>
   /** A key press, drawn as a keycap hint. */

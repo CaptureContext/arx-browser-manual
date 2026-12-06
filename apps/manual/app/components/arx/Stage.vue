@@ -123,6 +123,8 @@ const context: SceneContext = {
   point,
   rect,
   async move(target, options) {
+    // Something the scene has just added is in the window after Vue's next update.
+    if (!Array.isArray(target)) await nextTick()
     const [x, y] = point(target)
     const [dx, dy] = options?.offset ?? [0, 0]
     await glide([x + dx, y + dy], options?.ms)
@@ -167,6 +169,11 @@ const context: SceneContext = {
     effect('grab')
     showLabel('Drag', true)
     await wait(260)
+    // Points to pass on the way, resting at each, still holding the item.
+    for (const stop of options.via ?? []) {
+      await glide(point(stop.to), stop.ms, options.onMove)
+      await wait(stop.hold ?? 0)
+    }
     const [x, y] = point(to)
     await glide([x, y], undefined, options.onMove)
     await wait(options.hold ?? 250)
@@ -271,7 +278,7 @@ const effectsOnStage = computed(() => pointer.effects.map((item) => {
 
 function reset() {
   Object.assign(world, fresh())
-  Object.assign(pointer, { x: 760, y: 430, pressed: false, pulse: null, tag: null, effects: [] })
+  Object.assign(pointer, { x: 760, y: 430, pressed: false, pulse: null, tag: null, effects: [], fingers: null })
   Object.assign(camera, { scale: 1, x: WINDOW.width / 2, y: WINDOW.height / 2 })
   settleCamera()
 }
@@ -317,12 +324,14 @@ onBeforeUnmount(() => {
     <div class="frame" :style="{ width: `${WINDOW.width}px`, height: `${WINDOW.height}px`, transform: `translate(-50%, -50%) scale(${scale})` }">
       <div class="camera" :style="{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.s})` }">
         <ArxWindow ref="windowElement" :world="world" />
+        <ArxScreen v-if="world.menuBar || world.helpTag" :world="world" />
       </div>
     </div>
     <!-- The pointer, its effects and its label are drawn above the camera at one fixed
          size on screen, placed where the window draws the pointer's point. -->
     <div class="pointer-layer">
       <ArxEffects :effects="effectsOnStage" />
+      <ArxFingers v-if="pointer.fingers" :x="pointerOnStage.x" :y="pointerOnStage.y" :fingers="pointer.fingers" :unit="scale * view.s" />
       <ArxCursor :x="pointerOnStage.x" :y="pointerOnStage.y" :pressed="pointer.pressed" :pulse="pointer.pulse" />
       <Transition name="tag">
         <span v-if="pointer.tag" :key="pointer.tag.id" class="tag" :style="{ left: `${pointerOnStage.x}px`, top: `${pointerOnStage.y}px` }">{{ pointer.tag.text }}</span>
@@ -383,7 +392,7 @@ onBeforeUnmount(() => {
   background: rgb(20 20 24 / .78);
   box-shadow: 0 6px 20px rgb(0 0 0 / .25);
   color: #fff;
-  font: 600 15px/1.2 -apple-system, Inter, system-ui, sans-serif;
+  font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   letter-spacing: .04em;
   backdrop-filter: blur(10px);
 }
@@ -400,7 +409,7 @@ onBeforeUnmount(() => {
   background: rgb(28 28 32 / .62);
   box-shadow: 0 2px 8px rgb(0 0 0 / .14);
   color: rgb(255 255 255 / .92);
-  font: 500 12px/1.2 -apple-system, Inter, system-ui, sans-serif;
+  font: 500 12px/1.2 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   white-space: nowrap;
   pointer-events: none;
   transform-origin: 0 0;
@@ -447,42 +456,96 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* Arx's chrome colors (BrowserTheme in arx-browser's design system), following the manual's theme. */
+/* Arx's chrome colors, following the manual's theme: BrowserTheme's, from the app's color
+   assets. The window is see-through as a new install's is: the desktop, blurred by the
+   system's window material, under a veil (white in light, a trace of black in dark) and the
+   chrome's color, which the default tint lays on at about two thirds. A new install has no
+   texture over it. What sits on the chrome follows from that share: a selected row is not
+   quite opaque, and darker than the chrome in dark. */
 .stage {
   --arx-text: rgb(39 34 57);
-  --arx-secondary: rgb(39 34 57 / .784);
+  --arx-secondary: rgb(39 34 57 / .52);
+  --arx-tertiary: rgb(39 34 57 / .38);
   --arx-accent: rgb(81 71 232);
-  --arx-folder: rgb(82 103 234);
+  --arx-folder: var(--arx-accent);
+  /* A folder's colors are mixes of the accent it sits under (ArxFolderIcon): its outline's
+     share of white, and how far its front and back go toward the ink. */
+  --arx-folder-line-mix: 0%;
+  --arx-folder-ink: white;
+  --arx-folder-paper-mix: 90%;
+  --arx-folder-back-mix: 50%;
   --arx-window-top: rgb(234 234 239);
   --arx-window-bottom: rgb(240 237 239);
+  --arx-window-base: linear-gradient(to bottom right, var(--arx-window-top), var(--arx-window-bottom));
+  --arx-window-tint: linear-gradient(to bottom right, rgb(239 239 243 / .86), rgb(244 242 243 / .86));
+  --arx-desktop: #dfe2ea;
+  --arx-wallpaper:
+    radial-gradient(52% 44% at 4% 2%, rgb(124 112 255 / .34), transparent 70%),
+    radial-gradient(48% 46% at 0% 78%, rgb(255 128 176 / .3), transparent 72%),
+    radial-gradient(40% 52% at 100% 34%, rgb(116 188 255 / .3), transparent 70%),
+    radial-gradient(46% 40% at 82% 104%, rgb(255 176 138 / .26), transparent 70%);
   --arx-control: rgb(39 34 57 / .055);
-  --arx-hairline: rgb(39 34 57 / .08);
+  --arx-well: rgb(39 34 57 / .05);
+  --arx-hairline: rgb(39 34 57 / .07);
   --arx-hairline-strong: rgb(39 34 57 / .16);
-  --arx-selected: rgb(255 255 255 / .92);
-  --arx-hover: rgb(255 255 255 / .45);
+  --arx-selected: rgb(253 253 253 / .84);
+  --arx-selected-tile: rgb(253 253 253 / .84);
+  --arx-selected-edge: rgb(39 34 57 / .025);
+  --arx-hover: rgb(255 255 255 / .28);
+  --arx-row-hover: rgb(0 0 0 / .06);
   --arx-command: rgb(250 249 252);
+  --arx-panel: rgb(250 249 252 / .8);
+  --arx-panel-shadow: 0 0 0 .5px rgb(39 34 57 / .14), 0 24px 60px rgb(30 20 60 / .24), 0 4px 12px rgb(30 20 60 / .08);
+  --arx-dim: rgb(20 14 40 / .22);
   --arx-page-border: rgb(0 0 0 / .08);
-  --arx-chat: rgb(244 243 247);
+  --arx-page-top: rgb(252 251 254);
+  --arx-page-bottom: rgb(249 245 248);
+  --arx-chat: rgb(255 255 255 / .46);
   --arx-glass: rgb(252 252 254);
   --arx-menu: rgb(246 246 248 / .94);
+  --arx-swipe-solid: #1f1d26;
+  --arx-swipe-on-solid: #fff;
 }
 
 :root[data-theme="dark"] .stage {
   --arx-text: rgb(227 224 245);
-  --arx-secondary: rgb(227 224 245 / .72);
+  --arx-secondary: rgb(227 224 245 / .52);
+  --arx-tertiary: rgb(227 224 245 / .36);
   --arx-accent: rgb(82 71 240);
-  --arx-folder: rgb(110 128 255);
-  --arx-window-top: rgb(39 39 46);
-  --arx-window-bottom: rgb(44 40 46);
-  --arx-control: rgb(227 224 245 / .07);
-  --arx-hairline: rgb(255 255 255 / .08);
-  --arx-hairline-strong: rgb(255 255 255 / .16);
-  --arx-selected: rgb(255 255 255 / .14);
-  --arx-hover: rgb(255 255 255 / .07);
-  --arx-command: rgb(30 29 34);
+  --arx-folder: color-mix(in srgb, white 70%, var(--arx-accent));
+  --arx-folder-line-mix: 70%;
+  --arx-folder-ink: black;
+  --arx-folder-paper-mix: 45%;
+  --arx-folder-back-mix: 10%;
+  --arx-window-top: rgb(31 31 38);
+  --arx-window-bottom: rgb(36 32 38);
+  --arx-window-tint: linear-gradient(to bottom right, rgb(30 30 37 / .66), rgb(35 31 37 / .66));
+  --arx-desktop: #2a2a2f;
+  --arx-wallpaper:
+    radial-gradient(54% 46% at 2% 0%, rgb(88 76 246 / .5), transparent 72%),
+    radial-gradient(50% 50% at 0% 74%, rgb(206 44 112 / .4), transparent 72%),
+    radial-gradient(40% 54% at 100% 40%, rgb(40 96 214 / .34), transparent 70%),
+    radial-gradient(44% 40% at 80% 106%, rgb(190 60 90 / .3), transparent 70%);
+  --arx-control: rgb(227 224 245 / .055);
+  --arx-well: rgb(255 255 255 / .06);
+  --arx-hairline: rgb(227 224 245 / .07);
+  --arx-hairline-strong: rgb(255 255 255 / .15);
+  --arx-selected: rgb(57 55 60 / .86);
+  --arx-selected-tile: rgb(69 67 73 / .75);
+  --arx-selected-edge: rgb(227 224 245 / .036);
+  --arx-hover: rgb(255 255 255 / .08);
+  --arx-row-hover: rgb(255 255 255 / .08);
+  --arx-command: rgb(36 34 42);
+  --arx-panel: rgb(36 34 42 / .78);
+  --arx-panel-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 24px 60px rgb(0 0 0 / .5), 0 4px 12px rgb(0 0 0 / .2);
+  --arx-dim: rgb(0 0 0 / .45);
   --arx-page-border: rgb(255 255 255 / .08);
-  --arx-chat: rgb(46 44 52);
+  --arx-page-top: rgb(55 53 61);
+  --arx-page-bottom: rgb(60 55 60);
+  --arx-chat: rgb(255 255 255 / .045);
   --arx-glass: rgb(58 56 64);
   --arx-menu: rgb(44 43 48 / .94);
+  --arx-swipe-solid: #fff;
+  --arx-swipe-on-solid: #1f1d26;
 }
 </style>

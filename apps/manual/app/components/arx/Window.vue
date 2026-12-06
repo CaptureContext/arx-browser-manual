@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ArxWorld } from '~/utils/arxModel'
 import { selectedIn, speakerIcon } from '~/utils/arxModel'
+import { peekPinch, spaceCards } from '~/utils/arxMotion'
 
 // An Arx window, 1280 × 800 points: the tinted frame, the sidebar, the page card
 // (or a Split View), and whatever floats over them.
@@ -9,8 +10,40 @@ const props = defineProps<{ world: ArxWorld }>()
 const root = ref<HTMLElement>()
 const space = computed(() => props.world.spaces[Math.round(props.world.space)]!)
 const selected = computed(() => selectedIn(props.world, space.value))
-const left = computed(() => props.world.library ? 418 : props.world.sidebarHidden ? 8 : 286)
-const right = computed(() => props.world.chat ? props.world.chat.width + 16 : 8)
+// With the sidebar hidden the page fills the window: no inset, border or shadow.
+const bleed = computed(() => props.world.sidebarHidden && !props.world.library)
+const left = computed(() => props.world.library ? 416 : props.world.sidebarHidden ? 0 : 286)
+const right = computed(() => props.world.chat ? props.world.chat.width + 8 : bleed.value ? 0 : 8)
+
+// A Peek's card stands over the pane it came from: the pane's height, about 7% of its width
+// free on each side and never less than its buttons need (BrowserMetrics.Peek.frame). A pinch
+// over it moves the card and the page behind (peekPinch), and while the page area moves
+// between spaces the card rides with the page it's over.
+const pane = computed(() => 1280 - left.value - right.value)
+const pinch = computed(() => peekPinch(props.world.peek?.pinch))
+const peekShown = computed(() => !!props.world.peek?.open && !props.world.peek.parked)
+const peekStyle = computed(() => {
+  const peek = props.world.peek!
+  const inset = Math.min(Math.max(54, Math.round(pane.value * .07)), pane.value / 4) * (1 - pinch.value.expansion)
+  const move = props.world.spaceMove
+  const ride = move ? spaceCards(move.style, move.progress, Math.sign(move.to - move.from), pane.value).outgoing : null
+  return {
+    left: `${inset}px`,
+    right: `${inset}px`,
+    visibility: peek.parked ? 'hidden' as const : undefined,
+    transformOrigin: ride ? '50% 50%' : `${peek.origin[0] - left.value - inset}px ${peek.origin[1] - 8}px`,
+    transform: ride ? `translateX(${ride.translation}px) scale(${ride.scale})` : undefined,
+  }
+})
+// The page behind follows a pinch frame by frame; grown to the pane, the card covers it and it's
+// back at once, so nothing moves when the card goes.
+const behindStyle = computed(() => {
+  if (!peekShown.value || props.world.peek!.pinch === undefined) return undefined
+  const { behind, expansion } = pinch.value
+  return expansion >= 1
+    ? { transform: 'none', opacity: 1, filter: 'none', transition: 'none' }
+    : { transform: `scale(${behind.scale})`, opacity: behind.opacity, filter: `blur(${behind.blur}px)`, transition: 'none' }
+})
 
 // The swipe's history list (DEV-1276): five rows at most, starting two above the selection
 // and clamped to the ends, placed so the selected row is level with the arrow.
@@ -19,10 +52,12 @@ function historyListStart(list: HistoryList) {
   if (list.rows.length <= 5) return 0
   return Math.min(Math.max(list.selected - 2, 0), list.rows.length - 5)
 }
+// Rows are 40 points with 2 between them, in a list 4 points in from its edge.
+const HISTORY_ROW = 42
 function historyListStyle(list: HistoryList) {
   const shown = Math.min(list.rows.length, 5)
-  const above = 4 + (list.selected - historyListStart(list)) * 42 + 20
-  return { top: '50%', height: `${8 + shown * 42 - 2}px`, marginTop: `${-above}px` }
+  const above = 4 + (list.selected - historyListStart(list)) * HISTORY_ROW + 20
+  return { top: '50%', height: `${8 + shown * HISTORY_ROW - 2}px`, marginTop: `${-above}px` }
 }
 
 // Reading mode's themes (ReaderAppearance in arx-browser): background and text.
@@ -49,38 +84,29 @@ watch(() => props.world.volume, async (id) => {
 })
 const speaker = speakerIcon
 
-// The hover card sits beside its row.
-const cardTop = ref(0)
+// What kind of thing a hidden element is picks its symbol, as in Arx's list.
+const hiddenSymbols: Record<string, string> = { Sidebar: 'sidebar.right', Header: 'rectangle.topthird.inset.filled', Banner: 'rectangle.topthird.inset.filled', Footer: 'rectangle.bottomthird.inset.filled', Link: 'link', Button: 'button.horizontal', Image: 'photo', Video: 'play.rectangle', Audio: 'waveform', Frame: 'rectangle.on.rectangle', List: 'list.bullet', Navigation: 'menubar.rectangle', Form: 'character.cursor.ibeam', Dialog: 'macwindow' }
+const hiddenSymbol = (detail: string) => hiddenSymbols[detail.split(' ')[0]!] ?? 'square.dashed'
+
 const box = ([x, y, w, h]: [number, number, number, number]) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
 const captureMenu = [
-  { label: 'Copy', icon: 'copy-clipboard', shortcut: '⌘C' },
-  { label: 'Save…', icon: 'arrow-down-circle' },
-  { label: 'Edit', icon: 'pencil' },
-  { label: 'Send to Chat', icon: 'speech-bubble' },
-  { label: 'Retake', icon: 'arrow-counter-clockwise' },
+  { label: 'Copy', icon: 'doc.on.doc', shortcut: '⌘C' },
+  { label: 'Save…', icon: 'square.and.arrow.down' },
+  { label: 'Edit', icon: 'pencil.tip.crop.circle' },
+  { label: 'Send to Chat', icon: 'bubble.left.and.text.bubble.right' },
+  { label: 'Retake', icon: 'arrow.counterclockwise' },
 ]
-watch(() => props.world.card, async (card) => {
-  if (!card || !root.value) return
-  await nextTick()
-  const row = root.value.querySelector<HTMLElement>(`[data-arx="${card.kind}:${card.id}"]`)
-    ?? root.value.querySelector<HTMLElement>(`[data-arx="fav:${card.id}"]`)
-  if (!row) return
-  const frame = root.value.getBoundingClientRect()
-  const ratio = frame.width / 1280
-  const top = (row.getBoundingClientRect().top - frame.top) / ratio
-  cardTop.value = Math.min(Math.max(8, top - 20), 800 - 260)
-}, { deep: true })
 </script>
 
 <template>
-  <div ref="root" class="window" :class="{ 'is-zen': world.sidebarHidden, 'is-away': world.windowHidden, 'is-clear': world.look.wallpaper }" :style="ink">
+  <div ref="root" class="window" :class="{ 'is-zen': world.sidebarHidden, 'is-away': world.windowHidden, 'is-clear': world.look.wallpaper, 'is-desktop': world.desktop }" :style="ink">
     <div v-if="world.look.wallpaper" class="backdrop" />
     <div class="tint" :style="{ opacity: world.look.opacity }"><i :style="{ backgroundColor: world.look.tint ?? 'transparent' }" /></div>
     <ArxLibrary v-if="world.library" :world="world" :library="world.library" />
     <ArxSidebar v-else :world="world" :class="{ 'is-hidden': world.sidebarHidden && !world.sidebarFloating, 'is-floating': world.sidebarHidden && world.sidebarFloating }" />
 
-    <div class="content" :style="{ left: `${left}px`, right: `${right}px` }">
-      <div class="stack" :class="{ 'is-receded': world.peek?.open }">
+    <div class="content" :class="{ 'is-moving': world.spaceMove }" :style="{ left: `${left}px`, right: `${right}px` }">
+      <div class="stack" :class="{ 'is-receded': peekShown, 'is-bleed': bleed && !world.chat, 'is-away': world.spaceMove }" :style="behindStyle">
         <template v-if="world.split">
           <div class="panes" :class="{ 'is-vertical': world.split.vertical }">
             <template v-for="(id, index) in world.split.panes" :key="id">
@@ -102,7 +128,7 @@ watch(() => props.world.card, async (card) => {
               <ArxPaneBody :key="selected" :world="world" :id="selected" />
             </Transition>
           </div>
-          <Transition name="fade"><span v-if="world.zoomBadge" class="zoom-badge" data-arx="zoom-badge"><Icon name="raycast:magnifying-glass" />{{ world.zoomBadge }}</span></Transition>
+          <Transition name="fade"><span v-if="world.zoomBadge" class="zoom-badge" data-arx="zoom-badge"><ArxSymbol name="magnifyingglass" />{{ world.zoomBadge }}</span></Transition>
         </div>
         <div v-else-if="world.homepage" class="homepage" data-arx="homepage">
           <i v-for="n in 26" :key="n" class="homepage__mote" :style="{ left: `${(n * 37) % 100}%`, top: `${(n * 61) % 100}%`, animationDelay: `${-n * .7}s`, width: `${2 + n % 3}px`, height: `${2 + n % 3}px` }" />
@@ -118,12 +144,14 @@ watch(() => props.world.card, async (card) => {
         <Transition name="reader">
           <div v-if="world.reader && readerTab" class="reader" :style="{ background: readerThemes[world.reader.theme][0], color: readerThemes[world.reader.theme][1] }" data-arx="reader">
             <span class="reader__controls">
-              <i v-for="(colors, name) in readerThemes" :key="name" class="reader__swatch" :class="{ 'is-on': world.reader.theme === name }" :style="{ background: colors[0] }" :data-arx="`reader:${name}`" />
+              <span v-for="(colors, name) in readerThemes" :key="name" :data-arx="`reader:${name}`"><i class="reader__swatch" :class="{ 'is-on': world.reader.theme === name }" :style="{ background: colors[0] }" /></span>
               <em />
-              <Icon name="raycast:text" class="is-small" data-arx="reader:smaller" /><Icon name="raycast:text" data-arx="reader:larger" />
-              <Icon name="raycast:arrows-contract" /><Icon name="raycast:arrows-expand" />
+              <span data-arx="reader:smaller"><ArxSymbol name="textformat.size.smaller" weight="medium" /></span>
+              <span data-arx="reader:larger"><ArxSymbol name="textformat.size.larger" weight="medium" /></span>
+              <span><ArxSymbol name="arrow.right.and.line.vertical.and.arrow.left" weight="medium" /></span>
+              <span><ArxSymbol name="arrow.left.and.line.vertical.and.arrow.right" weight="medium" /></span>
               <em />
-              <Icon name="raycast:xmark" data-arx="reader:exit" />
+              <span data-arx="reader:exit"><ArxSymbol name="xmark" weight="medium" /></span>
             </span>
             <article :style="{ fontSize: `${world.reader.size}px` }">
               <small>Encyclopedia</small>
@@ -145,7 +173,7 @@ watch(() => props.world.card, async (card) => {
             <small>Hidden on {{ world.picker.site }}</small>
             <TransitionGroup name="fade">
               <span v-for="entry in world.picker.entries" :key="entry.id" class="hide-toast__row">
-                <Icon name="raycast:app-window" /><span><b>{{ entry.title }}</b><small>{{ entry.detail }}</small></span><Icon name="raycast:eye" class="hide-toast__eye" :data-arx="`hide:show:${entry.id}`" />
+                <i class="hide-toast__kind"><ArxSymbol :name="hiddenSymbol(entry.detail)" /></i><span><b>{{ entry.title }}</b><small>{{ entry.detail }}</small></span><i class="hide-toast__eye" :data-arx="`hide:show:${entry.id}`"><ArxSymbol name="eye" weight="medium" /></i>
               </span>
             </TransitionGroup>
             <p v-if="!world.picker.entries.length">Nothing is hidden on this site yet.</p>
@@ -153,50 +181,56 @@ watch(() => props.world.card, async (card) => {
             <small class="hide-toast__keys">↑ ↓ to choose, ⌫ to show again</small>
           </div>
           <div class="hide-toast__bar">
-            <Icon name="raycast:bulls-eye" class="hide-toast__scope" />
+            <ArxSymbol name="arx.scope" class="hide-toast__scope" />
             <span><b>Click an element to hide it</b><small>{{ world.picker.list ? 'Press Return to close the list' : 'Press Return to see hidden elements' }}</small></span>
-            <i data-arx="hide:list"><Icon v-if="world.picker.list" name="raycast:chevron-down" /><Icon v-else name="raycast:chevron-up" /></i>
+            <i data-arx="hide:list"><ArxSymbol :name="world.picker.list ? 'chevron.down' : 'chevron.up'" weight="semibold" /></i>
             <i :class="{ 'is-off': !world.picker.canUndo }" data-arx="hide:undo">Undo <kbd>⌘Z</kbd></i>
             <i data-arx="hide:done">Done <kbd>esc</kbd></i>
           </div>
         </div>
         <div v-if="world.dropZone" class="drop-zone" />
         <template v-if="world.backSwipe">
-          <span class="back-arrow" :class="{ 'is-armed': world.backSwipe.progress >= 1 || world.backSwipe.list }" :style="{ transform: `translateX(${world.backSwipe.list ? 70 : world.backSwipe.progress * 70}px)`, opacity: world.backSwipe.list ? 1 : Math.min(1, world.backSwipe.progress * 1.6) }">
-            <Icon name="raycast:arrow-left" />
+          <span class="back-arrow" :class="{ 'is-armed': world.backSwipe.progress >= 1 || world.backSwipe.list }" :style="{ opacity: world.backSwipe.list ? 1 : Math.min(1, world.backSwipe.progress * 2.5) }">
+            <svg v-if="world.backSwipe.progress < 1 && !world.backSwipe.list" class="back-arrow__ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" pathLength="1" :style="{ strokeDashoffset: 1 - world.backSwipe.progress }" /></svg>
+            <span class="back-arrow__circle"><ArxSymbol name="arrow.left" weight="semibold" /></span>
           </span>
           <div v-if="world.backSwipe.list" class="history-list" :style="historyListStyle(world.backSwipe.list)">
-            <div class="history-list__column" :style="{ transform: `translateY(${-historyListStart(world.backSwipe.list) * 42}px)` }">
+            <div class="history-list__column" :style="{ transform: `translateY(${-historyListStart(world.backSwipe.list) * HISTORY_ROW}px)` }">
               <span
                 v-for="(row, index) in world.backSwipe.list.rows"
                 :key="row.title"
                 class="history-list__row"
                 :class="{ 'is-on': index === world.backSwipe.list.selected }"
-              ><Icon name="raycast:globe-01" /><b>{{ row.title }}</b><small>{{ row.host }}</small></span>
+              ><i><ArxSymbol name="globe" /></i><b>{{ row.title }}</b><small>{{ row.host }}</small></span>
             </div>
           </div>
         </template>
       </div>
 
+      <ArxSpaceMove v-if="world.spaceMove" :world="world" :move="world.spaceMove" :width="pane" :receded="peekShown" />
       <Transition name="peek">
         <div
           v-if="world.peek?.open"
           class="peek"
-          :style="{ transformOrigin: `${world.peek.origin[0] - left - 46}px ${world.peek.origin[1] - 40}px` }"
+          :class="{ 'is-handed-over': pinch.expansion >= 1 }"
+          :style="peekStyle"
           data-arx="peek"
         >
-          <div class="peek__card"><ArxPage :tab="world.tabs[world.peek.tab]!" /></div>
-          <div class="peek__controls">
-            <span data-arx="peek:close"><Icon name="raycast:xmark" /></span>
-            <span data-arx="peek:tab"><Icon name="raycast:arrows-expand" /></span>
-            <span data-arx="peek:little"><Icon name="raycast:app-window" /></span>
+          <div class="peek__pinch" :style="{ transform: `scale(${pinch.cardScale})`, opacity: pinch.cardOpacity }">
+            <div class="peek__card" :style="{ borderRadius: `${pinch.radius}px`, '--peek-shadow': pinch.shadow }"><ArxPage :tab="world.tabs[world.peek.tab]!" /></div>
+            <div class="peek__controls" :style="{ opacity: pinch.chrome }">
+              <span data-arx="peek:close"><ArxSymbol name="xmark" weight="medium" /></span>
+              <span data-arx="peek:tab"><ArxSymbol name="arrow.up.left.and.arrow.down.right" weight="medium" /></span>
+              <span data-arx="peek:little"><ArxSymbol name="macwindow" weight="medium" /></span>
+            </div>
           </div>
         </div>
       </Transition>
+      <ArxPresenceLayer v-if="world.agent && !world.windowHidden" :agent="world.agent" style="inset: 8px 0" />
     </div>
 
     <Transition name="fade"><ArxChatPanel v-if="world.chat" :chat="world.chat" /></Transition>
-    <Transition name="fade"><ArxHoverCard v-if="world.card" :world="world" :card="world.card" :top="cardTop" /></Transition>
+    <Transition name="fade"><ArxHoverCard v-if="world.card" :world="world" :card="world.card" /></Transition>
     <div v-if="world.devtools?.highlight" class="inspect-highlight" :style="box(world.devtools.highlight)"><small>div.card</small></div>
     <template v-if="world.capture">
       <div class="capture-dim" />
@@ -205,7 +239,7 @@ watch(() => props.world.card, async (card) => {
       </div>
       <ul v-if="world.capture.menu" class="capture-menu" :style="{ left: `${Math.min(world.capture.rect[0] + world.capture.rect[2] + 10, 1060)}px`, top: `${world.capture.rect[1] + Math.min(90, world.capture.rect[3] / 2) - 60}px` }">
         <li v-for="(item, index) in captureMenu" :key="item.label" :class="{ 'is-on': world.capture.highlighted === index }" :data-arx="`capture:${item.label}`">
-          <Icon :name="`raycast:${item.icon}`" />{{ item.label }}<small v-if="item.shortcut">{{ item.shortcut }}</small>
+          <i><ArxSymbol :name="item.icon" /></i>{{ item.label }}<small v-if="item.shortcut">{{ item.shortcut }}</small>
         </li>
       </ul>
     </template>
@@ -215,7 +249,7 @@ watch(() => props.world.card, async (card) => {
         <b>Volume</b>
         <small>{{ world.tabs[world.volume]!.title }}</small>
         <span class="volume__row" :class="{ 'is-muted': world.audio[world.volume]!.muted }">
-          <Icon :name="`raycast:${speaker(world.audio[world.volume]!)}`" data-arx="volume:mute" />
+          <i class="volume__speaker" data-arx="volume:mute"><ArxSymbol :name="speaker(world.audio[world.volume]!)" weight="semibold" /></i>
           <span class="volume__slider" data-arx="volume:slider"><i :style="{ width: `${world.audio[world.volume]!.level * 100}%` }" /><b :style="{ left: `${world.audio[world.volume]!.level * 100}%` }" data-arx="volume:handle" /></span>
           <em>{{ Math.round(world.audio[world.volume]!.level * 100) }}%</em>
         </span>
@@ -223,11 +257,12 @@ watch(() => props.world.card, async (card) => {
     </Transition>
     <ArxSiteMenu v-if="world.siteMenu" :menu="world.siteMenu" />
     <ArxCommandBar v-if="world.commandBar" :bar="world.commandBar" />
+    <Transition name="fade"><ArxExtensionPopup v-if="world.extensionPopup" :popup="world.extensionPopup" /></Transition>
     <Transition name="sheet">
       <div v-if="world.saveSheet" class="save-sheet">
         <b>Save</b>
         <span class="save-sheet__line"><small>Save As:</small><em>{{ world.saveSheet.name }}</em></span>
-        <span class="save-sheet__line"><small>Where:</small><em class="is-popup"><Icon name="raycast:folder" />Documents</em></span>
+        <span class="save-sheet__line"><small>Where:</small><em class="is-popup"><ArxSymbol name="folder.fill" />Documents</em></span>
         <span class="save-sheet__buttons"><i data-arx="save:cancel">Cancel</i><i class="is-primary">Save</i></span>
       </div>
     </Transition>
@@ -237,16 +272,17 @@ watch(() => props.world.card, async (card) => {
       <ArxDevTools :devtools="world.devtools" />
     </section>
     <ArxOverlays :world="world" :overlays="world.overlays" />
+    <Transition name="fade"><ArxUpdateAlert v-if="world.updateAlert" :alert="world.updateAlert" /></Transition>
     <ArxMenu v-if="world.menu" :menu="world.menu" />
     <Transition name="fade">
-      <div v-if="world.toast" class="toast"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span></div>
+      <div v-if="world.toast" class="toast" :style="{ right: `${right + 8}px` }"><b>{{ world.toast.text }}</b><span v-if="world.toast.action" data-arx="toast-action">{{ world.toast.action }}</span><i v-else class="toast__share"><ArxSymbol name="square.and.arrow.up" /></i></div>
     </Transition>
 
     <div v-if="world.drag && !world.tileDrag" class="ghost" :style="{ left: `${world.drag.x - 40}px`, top: `${world.drag.y - 17}px` }">
       <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" /><span>{{ world.tabs[world.drag.id]!.title }}</span>
     </div>
     <div v-if="world.tileDrag && world.drag" class="ghost is-tile" :style="{ left: `${world.drag.x - 30}px`, top: `${world.drag.y - 22}px` }">
-      <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" :size="18" />
+      <ArxFavicon :icon="world.tabs[world.drag.id]!.icon" />
     </div>
   </div>
 </template>
@@ -257,19 +293,19 @@ watch(() => props.world.card, async (card) => {
   width: 1280px;
   height: 800px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 18px;
   color: var(--arx-text);
   box-shadow: 0 0 0 .5px rgb(0 0 0 / .25), 0 22px 70px rgb(0 0 0 / .3);
-  font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
 }
 
-/* The window's color: a tint that can thin out to let what's behind the window show,
-   blurred, and eases when the tint follows another page. */
+/* The window's material: the desktop, blurred, under the veil and the chrome's color (see
+   the tokens in ArxStage). The tint can thin out to let what's behind the window show, and
+   eases when it follows another page. */
 .tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, var(--arx-window-top), var(--arx-window-bottom));
+  background: var(--arx-window-tint), var(--arx-wallpaper), var(--arx-desktop);
   transition: opacity .15s linear;
 }
 
@@ -300,7 +336,7 @@ watch(() => props.world.card, async (card) => {
   justify-items: center;
   gap: 22px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--arx-command) 55%, transparent);
   box-shadow: 0 0 0 .5px var(--arx-page-border);
   animation: fade-in .3s;
@@ -389,7 +425,7 @@ watch(() => props.world.card, async (card) => {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   transition: background .2s, color .2s;
 }
 
@@ -403,14 +439,14 @@ watch(() => props.world.card, async (card) => {
 }
 
 .reader article small {
-  font: 600 .72em -apple-system, Inter, system-ui, sans-serif;
+  font: 600 .72em -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   opacity: .6;
 }
 
 .reader article h1 {
   margin: .2em 0 .5em;
   color: inherit;
-  font: 700 1.9em/1.15 -apple-system, Inter, system-ui, sans-serif;
+  font: 700 1.9em/1.15 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
 }
 
 .reader article p {
@@ -423,26 +459,24 @@ watch(() => props.world.card, async (card) => {
   right: 12px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
+  gap: 2px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 16px;
   background: rgb(250 250 252 / .9);
   box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 4px 14px rgb(0 0 0 / .12);
   color: #3a3a3c;
+  font-size: 12px;
 }
 
 .reader__controls :deep(svg) {
-  width: 14px;
-}
-
-.reader__controls :deep(svg.is-small) {
-  width: 10px;
+  flex: none;
 }
 
 .reader__controls em {
   width: 1px;
   height: 16px;
+  margin: 0 4px;
   background: rgb(0 0 0 / .14);
 }
 
@@ -541,9 +575,9 @@ watch(() => props.world.card, async (card) => {
 .hide-toast__bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 48px;
-  padding: 0 8px 0 12px;
+  padding: 0 8px 0 14px;
 }
 
 .hide-toast__bar > span:not(.iconify),
@@ -564,8 +598,8 @@ watch(() => props.world.card, async (card) => {
 
 .hide-toast__scope {
   flex: none;
-  width: 18px;
   color: rgb(233 66 63);
+  font-size: 15px;
 }
 
 .hide-toast__bar > i {
@@ -587,7 +621,8 @@ watch(() => props.world.card, async (card) => {
 }
 
 .hide-toast__bar > i :deep(svg) {
-  width: 12px;
+  flex: none;
+  font-size: 11px;
 }
 
 .hide-toast kbd {
@@ -622,8 +657,7 @@ watch(() => props.world.card, async (card) => {
 }
 
 .hide-toast__row :deep(svg) {
-  width: 15px;
-  color: var(--arx-secondary);
+  flex: none;
 }
 
 .hide-toast__row > span:not(.iconify) {
@@ -637,10 +671,16 @@ watch(() => props.world.card, async (card) => {
 }
 
 .hide-toast__eye {
-  box-sizing: content-box;
-  padding: 6px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--arx-text) 7%, transparent);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6.16px;
+  background: var(--arx-glass);
+  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 1px 2px rgb(0 0 0 / .1);
+  color: var(--arx-secondary);
+  font-size: 11px;
 }
 
 /* A tab's volume, beside its row. */
@@ -649,14 +689,14 @@ watch(() => props.world.card, async (card) => {
   left: 290px;
   z-index: 3;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   width: 232px;
   padding: 12px;
   border-radius: 12px;
   background: var(--arx-command);
   box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 12px 34px rgb(0 0 0 / .22);
   color: var(--arx-text);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .volume::before {
@@ -681,8 +721,7 @@ watch(() => props.world.card, async (card) => {
 .volume__row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 6px;
   transition: opacity .2s;
 }
 
@@ -692,7 +731,6 @@ watch(() => props.world.card, async (card) => {
 
 .volume__row :deep(svg) {
   flex: none;
-  width: 16px;
 }
 
 .volume__slider {
@@ -793,12 +831,15 @@ watch(() => props.world.card, async (card) => {
   opacity: 0;
 }
 
+/* Over the page, the sidebar is a sheet of the window's material: the page shows through
+   it, blurred. */
 .is-floating {
   z-index: 2;
-  inset: 8px auto 8px 8px;
+  inset: 6px auto 6px 6px;
   border-radius: 12px;
-  background: linear-gradient(180deg, var(--arx-window-top), var(--arx-window-bottom));
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 18px 50px rgb(0 0 0 / .28);
+  background: var(--arx-panel);
+  box-shadow: 0 4px 40px rgb(0 0 0 / .45), 0 0 0 1px var(--arx-hairline-strong);
+  backdrop-filter: blur(32px) saturate(1.6);
 }
 
 .zoomed {
@@ -814,18 +855,19 @@ watch(() => props.world.card, async (card) => {
   right: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 6px 12px;
-  border-radius: 10px;
-  background: var(--arx-command);
+  border-radius: 999px;
+  background: var(--arx-panel);
   box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 6px 18px rgb(0 0 0 / .14);
   color: var(--arx-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(24px) saturate(1.6);
 }
 
 .zoom-badge :deep(svg) {
-  width: 13px;
+  flex: none;
 }
 
 .divider {
@@ -846,26 +888,51 @@ watch(() => props.world.card, async (card) => {
   position: absolute;
   top: 0;
   bottom: 0;
-  transition: left .45s cubic-bezier(.3, .7, .2, 1), right .35s cubic-bezier(.25, .8, .25, 1);
+  transition: left .24s cubic-bezier(.4, 0, .2, 1), right .35s cubic-bezier(.25, .8, .25, 1);
 }
 
 .stack {
   position: absolute;
   inset: 8px 0;
-  transition: transform .45s cubic-bezier(.2, .8, .2, 1), filter .45s;
+  /* It steps back behind a Peek and comes forward again on the Peek's opening spring. */
+  transition: transform .34s cubic-bezier(.3, 1.12, .4, 1), opacity .34s cubic-bezier(.3, 1, .4, 1), filter .34s cubic-bezier(.3, 1, .4, 1);
 }
 
+/* Behind a Peek the page card steps back to 96% of its size, out of focus, and fades to 70%
+   (BrowserMetrics.Peek): blurred rather than covered, so the page stays itself. */
 .stack.is-receded {
   transform: scale(.96);
+  opacity: .7;
+  filter: blur(12px);
+}
+
+/* While the page area moves between spaces its pages travel as cards of their own (ArxSpaceMove),
+   clipped a page card's margin past its place. */
+.stack.is-away {
+  visibility: hidden;
+  transition: none;
+}
+
+.content.is-moving {
+  clip-path: inset(0 -8px);
 }
 
 .page-card {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 0 0 .5px var(--arx-page-border), 0 1px 3px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 .5px var(--arx-page-border), 0 1px 6px rgb(0 0 0 / .12);
+}
+
+.stack.is-bleed {
+  inset: 0;
+}
+
+.stack.is-bleed .page-card {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .panes {
@@ -886,7 +953,7 @@ watch(() => props.world.card, async (card) => {
 }
 
 .page-card.is-focused {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--arx-accent) 75%, transparent), 0 1px 3px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 1.5px var(--arx-accent), 0 1px 6px rgb(0 0 0 / .12);
 }
 
 .pane-header {
@@ -914,45 +981,77 @@ watch(() => props.world.card, async (card) => {
   flex: 1;
 }
 
+/* The history swipe's arrow, 20 points in from the page's edge and level with its middle: a
+   ring fills round it as the swipe goes, and it turns solid once letting go would go back. */
 .back-arrow {
   position: absolute;
+  z-index: 2;
   top: 50%;
-  left: 4px;
+  left: 16px;
+  width: 36px;
+  height: 36px;
+  translate: 0 -50%;
+}
+
+.back-arrow__circle {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: -26px;
   border-radius: 50%;
-  background: rgb(255 255 255 / .75);
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .12), 0 8px 24px rgb(0 0 0 / .18);
-  color: #1d1d1f;
-  backdrop-filter: blur(12px);
-  transition: transform .12s linear, background .2s, color .2s;
+  background: var(--arx-panel);
+  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 4px 14px rgb(0 0 0 / .14);
+  color: var(--arx-text);
+  backdrop-filter: blur(16px) saturate(1.6);
+  transition: background .15s, color .15s;
 }
 
-.back-arrow.is-armed {
-  background: rgb(10 132 255 / .9);
-  color: #fff;
+.back-arrow.is-armed .back-arrow__circle {
+  background: var(--arx-swipe-solid);
+  color: var(--arx-swipe-on-solid);
 }
 
-.back-arrow :deep(svg) {
-  width: 22px;
+.back-arrow__circle :deep(svg) {
+  font-size: 15px;
 }
 
-/* The history list (DEV-1276): five rows at most, the selected one level with the arrow. */
+.back-arrow__ring {
+  position: absolute;
+  inset: -4px;
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+  rotate: -90deg;
+}
+
+.back-arrow__ring circle {
+  fill: none;
+  stroke: var(--arx-swipe-solid);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+/* The history list (DEV-1276), beside the arrow: five rows at most, the selected one level
+   with it, on the panels' glass. */
 .history-list {
   position: absolute;
-  left: 134px;
+  z-index: 2;
+  left: 60px;
   width: 260px;
   overflow: hidden;
   padding: 4px;
   border-radius: 14px;
-  background: rgb(255 255 255 / .82);
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 8px 48px rgb(0 0 0 / .25);
-  backdrop-filter: blur(20px);
-  animation: fade-in .22s;
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
+  backdrop-filter: blur(30px) saturate(1.7);
+  transform-origin: 0 50%;
+  animation: list-in .22s cubic-bezier(.2, .9, .3, 1.1);
   transition: margin-top .22s cubic-bezier(.2, .9, .25, 1);
+}
+
+@keyframes list-in {
+  from { opacity: 0; transform: scale(.9); }
 }
 
 .history-list__column {
@@ -965,24 +1064,22 @@ watch(() => props.world.card, async (card) => {
   display: grid;
   grid-template-columns: 26px 1fr;
   grid-template-rows: 16px 13px;
-  column-gap: 6px;
+  column-gap: 8px;
   align-content: center;
   height: 40px;
   padding: 0 10.5px 0 6px;
   border-radius: 10px;
-  color: rgb(39 34 57 / .85);
-  transition: background .22s, box-shadow .22s;
+  color: var(--arx-text);
+  transition: background .12s;
 }
 
 .history-list__row :deep(svg) {
-  grid-row: span 2;
-  width: 14px;
-  place-self: center;
-  color: rgb(39 34 57 / .52);
+  flex: none;
 }
 
 .history-list__row b {
   overflow: hidden;
+  color: color-mix(in srgb, var(--arx-text) 85%, transparent);
   font-size: 13px;
   font-weight: 500;
   line-height: 16px;
@@ -992,7 +1089,7 @@ watch(() => props.world.card, async (card) => {
 
 .history-list__row small {
   overflow: hidden;
-  color: rgb(39 34 57 / .52);
+  color: color-mix(in srgb, var(--arx-text) 52%, transparent);
   font-size: 11px;
   line-height: 13px;
   text-overflow: ellipsis;
@@ -1000,8 +1097,8 @@ watch(() => props.world.card, async (card) => {
 }
 
 .history-list__row.is-on {
-  background: rgb(0 0 0 / .08);
-  box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .06);
+  background: var(--arx-well);
+  box-shadow: inset 0 0 0 .5px var(--arx-hairline);
 }
 
 .drop-zone {
@@ -1013,24 +1110,32 @@ watch(() => props.world.card, async (card) => {
   animation: fade-in .2s;
 }
 
+/* Peek: a card over the page that stepped back, as tall as the pane and centered on it, with
+   its buttons in the margin on the right. Its sides are set from the pane's width. */
 .peek {
   position: absolute;
-  inset: 40px 46px;
+  inset: 8px 69px;
+}
+
+/* A pinch together scales and fades the whole card, buttons included, about the page's centre. */
+.peek__pinch {
+  position: absolute;
+  inset: 0;
 }
 
 .peek__card {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 12.86px;
   background: #fff;
-  box-shadow: 0 16px 40px rgb(0 0 0 / .3), 0 0 0 .5px rgb(0 0 0 / .1);
+  box-shadow: 0 16px 80px rgb(0 0 0 / calc(.3 * var(--peek-shadow, 1))), 0 0 0 .5px var(--arx-page-border);
 }
 
 .peek__controls {
   position: absolute;
-  top: 0;
-  right: -42px;
+  top: 23px;
+  left: calc(100% + 10px);
   display: grid;
   gap: 10px;
 }
@@ -1038,31 +1143,59 @@ watch(() => props.world.card, async (card) => {
 .peek__controls > span {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--arx-glass);
-  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 2px 6px rgb(0 0 0 / .12);
-  color: var(--arx-text);
+  width: 36px;
+  height: 36px;
+  border-radius: 12.86px;
+  background: var(--arx-panel);
+  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 2px 8px rgb(0 0 0 / .14);
+  color: color-mix(in srgb, var(--arx-text) 85%, transparent);
+  font-size: 14px;
+  backdrop-filter: blur(20px) saturate(1.6);
 }
 
 .peek__controls :deep(svg) {
-  width: 14px;
+  flex: none;
 }
 
+/* A toast at the window's top-right corner, on glass: what was copied, with Share or the
+   toast's own action. */
 .toast {
   position: absolute;
-  top: 54px;
-  right: 22px;
+  z-index: 4;
+  top: 14px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 8px 14px;
+  max-width: 300px;
+  min-height: 40px;
+  padding: 6px 6px 6px 14px;
   border-radius: 12px;
-  background: var(--arx-command);
-  box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 8px 24px rgb(0 0 0 / .14);
+  background: var(--arx-panel);
+  box-shadow: var(--arx-panel-shadow);
   color: var(--arx-text);
   font-size: 13px;
+  backdrop-filter: blur(36px) saturate(1.7);
+}
+
+.toast b {
+  font-weight: 600;
+}
+
+.toast__share {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  border-radius: 6.16px;
+  background: var(--arx-glass);
+  box-shadow: 0 0 0 .5px var(--arx-hairline), 0 1px 2px rgb(0 0 0 / .1);
+  color: var(--arx-text);
+  font-size: 11px;
+}
+
+.toast__share :deep(svg) {
+  flex: none;
 }
 
 .toast span {
@@ -1078,13 +1211,13 @@ watch(() => props.world.card, async (card) => {
   align-items: center;
   gap: 8px;
   width: 240px;
-  height: 34px;
+  height: 36px;
   padding: 0 10px;
-  border-radius: 9.5px;
+  border-radius: 12px;
   background: var(--arx-selected);
   box-shadow: 0 8px 22px rgb(0 0 0 / .18);
   color: var(--arx-text);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   overflow: hidden;
   pointer-events: none;
@@ -1099,6 +1232,17 @@ watch(() => props.world.card, async (card) => {
 
 .window.is-away > :not(.overlays) {
   visibility: hidden;
+}
+
+/* On a desktop, other windows reach past this one's edges, so it doesn't clip: its
+   material takes the window's corners itself. */
+.window.is-desktop {
+  overflow: visible;
+}
+
+.window.is-desktop > .tint {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .devtools-window {
@@ -1189,10 +1333,10 @@ watch(() => props.world.card, async (card) => {
 
 .capture-menu {
   position: absolute;
-  width: 186px;
+  width: 196px;
   margin: 0;
-  padding: 6px;
-  border-radius: 12px;
+  padding: 5px;
+  border-radius: 10px;
   background: var(--arx-command);
   box-shadow: 0 0 0 .5px var(--arx-hairline-strong), 0 12px 32px rgb(0 0 0 / .2);
   color: var(--arx-text);
@@ -1204,10 +1348,10 @@ watch(() => props.world.card, async (card) => {
 .capture-menu li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 28px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .capture-menu li.is-on {
@@ -1215,8 +1359,7 @@ watch(() => props.world.card, async (card) => {
 }
 
 .capture-menu :deep(svg) {
-  width: 14px;
-  color: var(--arx-secondary);
+  flex: none;
 }
 
 .capture-menu small {
@@ -1291,10 +1434,10 @@ watch(() => props.world.card, async (card) => {
 
 .ghost.is-tile {
   justify-content: center;
-  width: 61px;
+  width: 61.5px;
   height: 44px;
   padding: 0;
-  border-radius: 12.3px;
+  border-radius: 12.32px;
 }
 
 .sheet-enter-active,
@@ -1308,18 +1451,70 @@ watch(() => props.world.card, async (card) => {
   transform: translateY(-30px);
 }
 
+.reader__controls > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+}
+
+.hide-toast__kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--arx-secondary);
+  font-size: 12px;
+}
+
+.volume__speaker {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: color-mix(in srgb, var(--arx-text) 72%, transparent);
+  font-size: 11px;
+}
+
+.volume > b {
+  font-weight: 600;
+}
+
+/* A page with no icon of its own shows a globe where its icon would be. */
+.history-list__row > i {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  color: color-mix(in srgb, var(--arx-text) 52%, transparent);
+  font-size: 12px;
+}
+
+.capture-menu li > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+}
+
+/* Peek opens on a spring (a third of a second, a slight bounce) and closes on a shorter one without. */
 .peek-enter-active {
-  transition: transform .42s cubic-bezier(.2, .9, .25, 1.05), opacity .25s;
+  transition: transform .34s cubic-bezier(.3, 1.12, .4, 1), opacity .15s ease-out;
 }
 
 .peek-leave-active {
-  transition: transform .3s cubic-bezier(.4, 0, .6, 1), opacity .3s;
+  transition: transform .26s cubic-bezier(.3, .9, .4, 1), opacity .15s ease-out .1s;
 }
 
 .peek-enter-from,
 .peek-leave-to {
   opacity: 0;
   transform: scale(.4);
+}
+
+/* Grown to the pane by a pinch, the card hands its page to the tab and goes at once. */
+.peek-leave-active.is-handed-over {
+  transition: none;
 }
 
 .swap-enter-active,

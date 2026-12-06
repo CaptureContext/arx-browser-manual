@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ArxIcon } from '~/utils/arxModel'
 
-// A site icon as Arx draws it: 16 points in rows, larger on Favorite tiles.
+// A site icon as Arx draws it: 16 points in rows, larger on Favorite tiles. A `symbol`
+// is one of Arx's own (see ArxSymbol), for a row that has no site.
 withDefaults(defineProps<{ icon: ArxIcon, size?: number }>(), { size: 16 })
 </script>
 
@@ -9,7 +10,7 @@ withDefaults(defineProps<{ icon: ArxIcon, size?: number }>(), { size: 16 })
   <span class="favicon" :style="{ width: `${size}px`, height: `${size}px` }">
     <img v-if="icon.kind === 'arx'" src="/brand/arx-icon.png" alt="">
     <Icon v-else-if="icon.kind === 'brand'" :name="`raycast:${icon.name}`" :style="{ color: icon.color ?? 'var(--arx-text)' }" />
-    <Icon v-else-if="icon.kind === 'symbol'" :name="`raycast:${icon.name}`" />
+    <ArxSymbol v-else-if="icon.kind === 'symbol'" :name="icon.name" weight="medium" :style="{ fontSize: `${size * .9}px` }" />
     <span
       v-else
       class="favicon__letter"
