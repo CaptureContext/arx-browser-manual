@@ -6,7 +6,12 @@ import type { ArxIcon, ArxWorld } from '~/utils/arxModel'
 // 4-point bezel with 24-point corners; the results come out from under the field's panel.
 // Rows are 52 points with 2 between them, and the highlighted one is the raised group's
 // darker squircle, so it keeps its own colors. Actions ⌘K floats over the results' corner.
-const props = defineProps<{ bar: NonNullable<ArxWorld['commandBar']> }>()
+//
+// `launcher` is Little Arx's bar, a window of its own (CommandBarStyle.launcher): 490 wide,
+// a 63-point field, rows 46 with 4 between them and no hints, ↩ on the highlighted one, and
+// `profile`, the profile picker, at the results' bottom-left corner across from Actions ⌘K.
+// With nothing listed the lower panel is only the picker's room.
+const props = defineProps<{ bar: NonNullable<ArxWorld['commandBar']>, launcher?: boolean, profile?: string }>()
 const actions = computed(() => {
   const query = props.bar.actions?.query.toLowerCase() ?? ''
   return (props.bar.actions?.items ?? []).filter(item => item.title.toLowerCase().includes(query))
@@ -30,7 +35,7 @@ const halves = (text: string) => {
 </script>
 
 <template>
-  <div class="bar" data-arx="command-bar">
+  <div class="bar" :class="{ 'is-launcher': launcher }" data-arx="command-bar">
     <div class="bar__surface is-field">
       <div class="bar__field">
         <span class="bar__slot is-field">
@@ -45,8 +50,9 @@ const halves = (text: string) => {
       </div>
       <i class="bar__bezel" />
     </div>
-    <div v-if="bar.rows.length" class="bar__surface is-results">
-      <div class="bar__rows">
+    <div v-if="bar.rows.length || profile" class="bar__surface is-results">
+      <div v-if="!bar.rows.length" class="bar__room" />
+      <div v-else class="bar__rows">
         <div v-for="(row, index) in bar.rows" :key="index" class="bar__row" :class="{ 'is-on': index === bar.highlighted }">
           <span class="bar__slot">
             <ArxSymbol v-if="row.icon.kind === 'symbol'" :name="row.icon.name" weight="medium" />
@@ -56,8 +62,9 @@ const halves = (text: string) => {
             <b>{{ row.title }}</b>
             <small v-if="row.subtitle"><span>{{ halves(row.subtitle)[0] }}</span><span>{{ halves(row.subtitle)[1] }}</span></small>
           </span>
-          <span v-if="row.action" class="bar__hint">{{ row.action }}</span>
-          <span class="bar__arrow"><ArxSymbol name="arrow.right" weight="medium" /></span>
+          <span v-if="launcher && index === bar.highlighted" class="bar__return"><ArxSymbol name="return" weight="medium" /></span>
+          <span v-if="row.action && !launcher" class="bar__hint">{{ row.action }}</span>
+          <span v-if="!launcher" class="bar__arrow"><ArxSymbol name="arrow.right" weight="medium" /></span>
         </div>
       </div>
       <i class="bar__bezel" />
@@ -71,8 +78,9 @@ const halves = (text: string) => {
           </div>
           <span class="bar__search"><ArxSymbol name="magnifyingglass" weight="medium" /><template v-if="bar.actions.query">{{ bar.actions.query }}<i class="bar__caret" /></template><em v-else>Search actions…</em></span>
         </div>
-        <span v-else class="bar__pill" data-arx="actions">Actions<span class="bar__caps"><span class="bar__cap">⌘</span><span class="bar__cap">K</span></span></span>
+        <span v-else-if="bar.rows.length" class="bar__pill" data-arx="actions">Actions<span class="bar__caps"><span class="bar__cap">⌘</span><span class="bar__cap">K</span></span></span>
       </Transition>
+      <span v-if="profile && !bar.actions?.open" class="bar__pill is-profile" data-arx="launcher-profile"><ArxSymbol name="person.crop.circle" weight="medium" />{{ profile }}<span class="bar__caps"><span class="bar__cap">⌘</span><span class="bar__cap">I</span></span></span>
     </div>
   </div>
 </template>
@@ -530,5 +538,91 @@ const halves = (text: string) => {
 .actions-enter-from,
 .actions-leave-to {
   opacity: 0;
+}
+
+/* Little Arx's bar: its window places it. The field is 63 points, its icon straight over
+   the rows' icon column; the results come out from 79 points up, under the field's panel. */
+.bar.is-launcher {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 490px;
+  translate: none;
+}
+
+/* Its window's shadow follows the two panels' shapes: one behind each, cut out where the
+   other panel lies so neither falls under the other's glass. */
+.bar.is-launcher::before,
+.bar.is-launcher:has(> .is-results)::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 24px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / .3), 0 2px 6px rgb(0 0 0 / .12);
+  content: "";
+}
+
+.bar.is-launcher::before {
+  top: 0;
+  height: 71px;
+  clip-path: path(evenodd, "M-80 -80H570V900H-80Z M0 103A24 24 0 0 1 24 79H466A24 24 0 0 1 490 103V900H0Z");
+}
+
+.bar.is-launcher:has(> .is-results)::after {
+  top: 79px;
+  bottom: 0;
+  clip-path: path(evenodd, "M-80 -200H570V2000H-80Z M24 -79H466A24 24 0 0 1 490 -55V-32A24 24 0 0 1 466 -8H24A24 24 0 0 1 0 -32V-55A24 24 0 0 1 24 -79Z");
+  animation: bar-in .26s ease-out .04s backwards;
+}
+
+.is-launcher .bar__field {
+  height: 63px;
+}
+
+.is-launcher .bar__slot.is-field {
+  translate: none;
+}
+
+.is-launcher .bar__surface.is-results {
+  animation-name: launcher-rows-out;
+}
+
+@keyframes launcher-rows-out {
+  from { opacity: 0; transform: translateY(-79px); }
+}
+
+/* Rows 46 tall, 4 apart and 10 in, their corners concentric with the panel's. The list shows
+   five and scrolls: a fifth row ends under the floating controls. */
+.is-launcher .bar__rows {
+  box-sizing: border-box;
+  gap: 4px;
+  max-height: 266px;
+  padding: 10px 10px 52px;
+  overflow: hidden;
+}
+
+.is-launcher .bar__row {
+  height: 46px;
+  border-radius: 10px;
+}
+
+.bar__return {
+  display: grid;
+  flex: none;
+  place-items: center;
+  font-size: 12px;
+}
+
+/* With nothing listed, the lower panel is the profile picker's room: its 36 points and the
+   12 around it, inside the bezel. */
+.bar__room {
+  height: 52px;
+  margin: 4px;
+}
+
+.bar__pill.is-profile {
+  right: auto;
+  left: 12px;
 }
 </style>

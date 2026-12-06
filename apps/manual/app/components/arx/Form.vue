@@ -78,11 +78,12 @@ const selected = computed(() => props.form.aside?.find(item => item.selected))
               v-for="row in section.rows"
               :key="row.label"
               class="form__row"
-              :class="{ 'is-dim': row.dim, 'is-selected': row.selected, 'is-new': row.fresh, 'is-plain': !row.value && !row.detail && row.toggle === undefined }"
+              :class="{ 'is-dim': row.dim, 'is-selected': row.selected, 'is-new': row.fresh, 'is-compact': row.compact, 'is-plain': !row.value && !row.detail && row.toggle === undefined }"
               :data-arx="`row:${row.label}`"
             >
               <span v-if="row.spinner" class="form__spinner" />
               <ArxControlCheckbox v-if="row.check !== undefined" :on="row.check" />
+              <i v-if="row.dot" class="form__icon"><b class="form__dot" :class="`is-${row.dot}`" /></i>
               <ArxFavicon v-if="row.favicon" :icon="row.favicon" :size="20" />
               <i v-else-if="row.icon" class="form__icon" :class="row.tone ? `is-${row.tone}` : ''"><ArxSymbol :name="row.icon" :weight="row.icon === 'chevron.right' ? 'bold' : 'regular'" /></i>
               <span class="form__text">
@@ -99,6 +100,8 @@ const selected = computed(() => props.form.aside?.find(item => item.selected))
               <ArxSymbol v-if="row.mark" name="exclamationmark.circle.fill" class="form__mark" :data-arx="`mark:${row.label}`" />
               <span v-if="row.link" class="form__link" :data-arx="`act:${row.link}`">{{ row.link }}</span>
               <ArxControlPopup v-if="row.popup" :native="chrome !== 'window'" :data-arx="`popup:${row.label}`">{{ row.popup }}</ArxControlPopup>
+              <ArxControlSegments v-if="row.segments" :options="row.segments.options" :on="row.segments.on" />
+              <ArxSymbol v-if="row.done" name="checkmark.circle.fill" class="form__done" />
               <template v-if="row.button">
                 <ArxControlButton v-if="form.hero && (row.spinner || row.progress !== undefined)" :hint="row.progress !== undefined ? 'esc' : undefined" :data-arx="`act:${row.button}`">{{ row.button }}</ArxControlButton>
                 <ArxControlRaised v-else-if="form.hero" shape="capsule" :height="row.icon ? 22 : 28" :data-arx="`act:${row.button}`">{{ row.button }}</ArxControlRaised>
@@ -106,8 +109,9 @@ const selected = computed(() => props.form.aside?.find(item => item.selected))
               </template>
               <ArxControlSwitch v-if="row.toggle !== undefined" :on="row.toggle" :data-arx="`switch:${row.label}`" />
               <!-- A row of a pane that only opens something is a drill-down row. -->
-              <ArxSymbol v-if="chrome === 'plain' && row.icon && !row.value && !row.button && !row.popup && row.toggle === undefined" name="chevron.right" weight="semibold" class="form__chevron" />
+              <ArxSymbol v-if="row.drill || (chrome === 'plain' && row.icon && !row.value && !row.button && !row.popup && row.toggle === undefined)" name="chevron.right" weight="semibold" class="form__chevron" />
             </div>
+            <ArxSettingsContextTree v-if="section.tree" :rows="section.tree" class="form__tree" />
           </div>
           <p v-if="section.footer" class="form__footer">{{ section.footer }}</p>
         </section>
@@ -410,6 +414,27 @@ h4 + .form__caption {
 
 .form__row.is-new { animation: form-row .35s ease-out; }
 
+/* A compact row, for a client's long list of access classes: 34 high, 6 above and below. */
+.form__row.is-compact {
+  min-height: 34px;
+  padding: 6px 0;
+}
+
+.form__row + .form__tree {
+  border-top: 1px solid var(--arx-divider);
+}
+
+/* A client's status: an 8 point dot in the symbol's frame. */
+.form__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--arx-secondary);
+}
+
+.form__dot.is-green { background: rgb(52 199 89); }
+.form__dot.is-orange { background: rgb(255 149 0); }
+
 .form__text {
   display: grid;
   flex: 1;
@@ -421,6 +446,8 @@ h4 + .form__caption {
   color: var(--arx-secondary);
   font-size: 11px;
   line-height: 14px;
+  /* A detail of two facts keeps each on its own line, as "Changes" over "59 min left". */
+  white-space: pre-line;
 }
 
 .is-mono {
@@ -465,6 +492,12 @@ h4 + .form__caption {
 .form__mark {
   flex: none;
   color: rgb(240 140 46);
+  font-size: 15px;
+}
+
+.form__done {
+  flex: none;
+  color: rgb(52 199 89);
   font-size: 15px;
 }
 

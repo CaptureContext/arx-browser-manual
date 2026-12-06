@@ -54,11 +54,6 @@ const place = computed(() => ({
         </span>
       </div>
     </section>
-    <div v-if="menu.popup" class="site-menu__popup" data-arx="extension-popup">
-      <!-- The extension's own page: its header and its pop-out button are the extension's, not Arx's. -->
-      <span><i :style="{ background: menu.popup.color }">{{ menu.popup.name[0] }}</i><b>{{ menu.popup.name }}</b><Icon name="raycast:arrow-ne" data-arx="extension-popup:window" /></span>
-      <small>Locked</small>
-    </div>
     <section class="site-menu__settings">
       <p class="site-menu__heading">Site Settings</p>
       <div v-if="menu.blocking !== undefined" class="row" data-arx="blocking">
@@ -437,51 +432,5 @@ hr {
   width: 22px;
   height: 18px;
   margin-left: auto;
-}
-
-/* An extension's own popup, under its tile. */
-.site-menu__popup {
-  position: absolute;
-  top: 180px;
-  left: 14px;
-  z-index: 2;
-  display: grid;
-  gap: 8px;
-  width: 250px;
-  padding: 12px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .2), 0 12px 30px rgb(0 0 0 / .25);
-  color: #1d1d1f;
-}
-
-.site-menu__popup > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.site-menu__popup i {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  color: #fff;
-  font-style: normal;
-  font-weight: 700;
-}
-
-.site-menu__popup b {
-  flex: 1;
-  color: inherit;
-}
-
-.site-menu__popup :deep(svg) {
-  width: 14px;
-}
-
-.site-menu__popup small {
-  color: #6e6e73;
 }
 </style>
