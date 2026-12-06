@@ -63,7 +63,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
     </div>
 
     <div class="pager">
-      <div class="pages" :style="{ transform: `translateX(${-world.space * 286}px)` }">
+      <div class="pages" :class="{ 'is-tracked': world.spaceMove }" :style="{ transform: `translateX(${-world.space * 286}px)` }">
         <section v-for="space in world.spaces" :key="space.id" class="page" :style="accent(space)" :data-arx="`page:${space.id}`">
           <div v-if="space.favorites.length" class="favorites" :style="{ gridTemplateColumns: `repeat(${Math.min(4, space.favorites.length)}, 1fr)` }">
             <span
@@ -111,6 +111,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
             >
               <ArxFavicon :icon="world.tabs[item.id]!.icon" />
               <span class="row__title">{{ world.tabs[item.id]!.title }}</span>
+              <ArxSidebarAgentBadge :world="world" :id="item.id" />
               <ArxSpeaker :world="world" :id="item.id" />
             </div>
           </template>
@@ -149,6 +150,7 @@ function rows(items: ArxItem[], depth = 0): Row[] {
                 <span class="row__title">{{ world.tabs[id]!.title }}</span>
                 <small v-if="world.tabs[id]!.local">{{ world.tabs[id]!.url }}</small>
               </span>
+              <ArxSidebarAgentBadge :world="world" :id="id" />
               <ArxSpeaker :world="world" :id="id" />
               <span v-if="world.hovered === `tab:${id}`" class="row__close" :data-arx="`close:${id}`"><i /><i /></span>
             </div>
@@ -175,6 +177,8 @@ function rows(items: ArxItem[], depth = 0): Row[] {
           :data-arx="`space:${space.id}`"
         ><ArxSymbol :name="space.icon" weight="medium" /></span>
       </span>
+      <span v-if="world.update" class="footer__update" :class="{ 'is-hovered': world.update.hovered, 'is-pressed': world.update.pressed }" data-arx="update">Update</span>
+      <ArxAgentsPill :world="world" />
       <span class="footer__new"><ArxSymbol name="plus" weight="medium" /></span>
     </div>
   </aside>
@@ -322,6 +326,12 @@ function rows(items: ArxItem[], depth = 0): Row[] {
   display: flex;
   height: 100%;
   transition: transform .5s cubic-bezier(.25, .8, .25, 1);
+}
+
+/* While the page area moves with it, the track is placed frame by frame: `world.space` is
+   where the fingers or the landing spring have it. */
+.pages.is-tracked {
+  transition: none;
 }
 
 .page {
@@ -753,5 +763,32 @@ function rows(items: ArxItem[], depth = 0): Row[] {
 
 .footer__space.is-on {
   opacity: 1;
+}
+
+/* The Update pill (SidebarUpdateButton), beside + while an update waits: 22 high with 9 at
+   each side, on the sidebar controls' fill and hairline, a little stronger hovered and pressed. */
+.footer__update {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--arx-text) 5.5%, transparent);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--arx-text) 7%, transparent);
+  color: var(--arx-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  transition: background-color .12s ease-out;
+}
+
+.footer__update.is-hovered {
+  background: color-mix(in srgb, var(--arx-text) 9%, transparent);
+}
+
+.footer__update.is-pressed {
+  background: color-mix(in srgb, var(--arx-text) 13%, transparent);
+  transition-duration: .08s;
 }
 </style>
