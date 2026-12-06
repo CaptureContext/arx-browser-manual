@@ -20,7 +20,7 @@ export default defineArxScene({
     zoom(null)
     show(world, {
       kind: 'dialog', id: 'save', at: [14, 84], width: 330,
-      icon: { kind: 'symbol', name: 'key' },
+      icon: { kind: 'symbol', name: 'key.fill' },
       title: 'Save password for https://github.com?',
       fields: [{ label: 'Username', value: 'max-krouk' }, { label: 'Password', value: 'river-maple-42', secure: true }],
       buttons: [{ label: 'Never' }, { label: 'Not Now' }, { label: 'Save', primary: true }],

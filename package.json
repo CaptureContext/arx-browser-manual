@@ -12,7 +12,8 @@
     "preview": "pnpm --filter @capturecontext/arx-manual preview",
     "build": "pnpm generate",
     "typecheck": "pnpm --filter @capturecontext/arx-manual typecheck",
-    "recordings": "node scripts/list-recordings.mjs"
+    "recordings": "node scripts/list-recordings.mjs",
+    "symbols": "node scripts/arx-symbols.mjs"
   },
   "devDependencies": {
     "railway": "^3.17.0"

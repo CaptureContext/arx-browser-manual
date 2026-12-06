@@ -13,9 +13,9 @@ export default defineArxScene({
     zoom([640, 330], 1.35)
     await wait(500)
     const rows = [
-      { title: 'Arx Settings…', subtitle: 'Command', icon: { kind: 'symbol', name: 'cog' } as const },
+      { title: 'Arx Settings…', subtitle: 'Command', icon: { kind: 'symbol', name: 'gearshape' } as const },
       { title: 'About Arx', subtitle: 'Command', icon: ICON.arx },
-      { title: 'Check for Arx Updates', subtitle: 'Command', icon: { kind: 'symbol', name: 'arrow-clockwise' } as const },
+      { title: 'Check for Arx Updates', subtitle: 'Command', icon: { kind: 'symbol', name: 'arrow.clockwise' } as const },
       { title: 'Arx: a free, open-source browser for Mac', subtitle: 'arxbrowser.net', icon: ICON.arx, action: 'Switch to Tab' },
     ]
     await type('arx', (value) => {

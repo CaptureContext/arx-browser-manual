@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20.32 16.16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  <mask id="arx-symbol-pip-enter" maskUnits="userSpaceOnUse" x="0" y="0" width="20.32" height="16.16">
+  <rect width="20.32" height="16.16" fill="#fff" stroke="none"/>
+  <rect x="7.6" y="5.8" width="12.72" height="10.36" rx="3" fill="#000" stroke="none"/>
+  </mask>
+  <rect x="0.6" y="0.6" width="14.6" height="10.6" rx="2.5" mask="url(#arx-symbol-pip-enter)"/>
+  <rect x="8.8" y="7" width="11.52" height="9.16" rx="2.5" fill="currentColor" stroke="none"/>
+  <path d="M3.5 3.5 6.8 6.8M6.8 3.9v2.9H3.9"/>
+</svg>

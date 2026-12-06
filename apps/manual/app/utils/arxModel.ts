@@ -11,6 +11,7 @@ export type ArxIcon =
   | { kind: 'arx' }
   | { kind: 'brand', name: string, color?: string }
   | { kind: 'letter', letter: string, bg: string, fg: string, serif?: boolean }
+  /** One of Arx's symbols, by the name Arx's code gives it (see ArxSymbol). */
   | { kind: 'symbol', name: string }
 
 export type ArxPage =
@@ -557,7 +558,7 @@ export function demoWorld(): ArxWorld {
     tab('gh-search', 'Search · swift-composable-architecture', 'github.com/search?q=swift-composable-architecture', ICON.github, { kind: 'repo', org: 'pointfreeco' }),
     tab('chromium', 'Chromium (web browser) - Wikipedia', 'en.wikipedia.org/wiki/Chromium_(web_browser)', ICON.wiki, article('Chromium', 'Chromium is a free and open-source web browser project, mainly developed and maintained by Google. Its source code is the basis of many browsers.')),
     tab('hiking', 'Hiking - Wikipedia', 'en.wikipedia.org/wiki/Hiking', ICON.wiki, article('Hiking', 'Hiking is a long, vigorous walk, usually on trails or footpaths in the countryside.')),
-    tab('chat-tab', 'Summarize this page', 'chat', { kind: 'symbol', name: 'stars' }, { kind: 'chat', question: 'Summarize this page', answer: '' }),
+    tab('chat-tab', 'Summarize this page', 'chat', { kind: 'symbol', name: 'arx.face' }, { kind: 'chat', question: 'Summarize this page', answer: '' }),
     tab('w-gmail', 'Gmail', 'mail.google.com', ICON.gmail),
     tab('w-linear', 'Linear', 'linear.app', ICON.linear),
     tab('gh-personal', 'GitHub', 'github.com', ICON.github, { kind: 'account', site: 'GitHub', account: 'max-krouk', color: '#2da44e' }),
@@ -572,7 +573,7 @@ export function demoWorld(): ArxWorld {
     tab('checkout', 'Checkout · Trailgear', 'trailgear.example/checkout', ICON.shop('T', '#2f7d4f'), { kind: 'checkout', number: '', name: '', expiry: '' }),
     tab('design', 'Onboarding flow – Figma', 'figma.com/design/onboarding-flow', ICON.figma, { kind: 'design', signedIn: false }),
     tab('chooser', 'Sign in – Google Accounts', 'accounts.google.com', ICON.google, { kind: 'chooser', site: 'Figma', account: 'max.krouk@example.com' }),
-    tab('stream', 'Netflix', 'netflix.com', { kind: 'symbol', name: 'play-filled' }, { kind: 'stream' }),
+    tab('stream', 'Netflix', 'netflix.com', { kind: 'symbol', name: 'play.fill' }, { kind: 'stream' }),
     tab('unlock', '1Password', '1Password', { kind: 'letter', letter: '1', bg: '#1a66d6', fg: '#fff' }, { kind: 'unlock', name: '1Password', typed: 0 }),
     tab('ask', 'Notifications · GitHub', 'github.com/settings/notifications', ICON.github, { kind: 'ask', site: 'GitHub' }),
     // Developer
@@ -593,7 +594,7 @@ export function demoWorld(): ArxWorld {
         open: ['arx', 'browser', 'repos'],
       },
       {
-        id: 'shops', name: 'Shops', icon: 'cart', profile: 'Shops',
+        id: 'shops', name: 'Shops', icon: 'cart.fill', profile: 'Shops',
         favorites: [],
         pinned: [
           { type: 'folder', id: 'hiking', name: 'Hiking', open: true, children: [t('boots'), t('jackets')] },
@@ -603,7 +604,7 @@ export function demoWorld(): ArxWorld {
         open: ['snowboard'],
       },
       {
-        id: 'work', name: 'Work', icon: 'monitor', profile: 'Work',
+        id: 'work', name: 'Work', icon: 'desktopcomputer', profile: 'Work',
         favorites: ['w-gmail', 'w-slack', 'w-linear', 'w-figma', 'w-github', 'w-jira'],
         pinned: [
           { type: 'folder', id: 'prs', name: 'Pull Requests', open: true, children: [t('pr-mine'), t('pr-review')] },
@@ -653,10 +654,14 @@ export function demoWorld(): ArxWorld {
   }
 }
 
-// A tab's speaker: more waves the louder it is, crossed out when muted.
-const SPEAKERS = [{ icon: 'speaker-off' }, { icon: 'speaker-low' }, { icon: 'speaker-on' }, { icon: 'speaker-high' }]
+/** A tab's speaker, as SidebarItem.Audio.symbol names it: more waves the louder it is, none
+ *  at silence, crossed out when muted. An ArxSymbol name. */
 export function speakerIcon(audio: { level: number, muted: boolean }) {
-  return SPEAKERS[audio.muted ? 0 : audio.level < 1 / 3 ? 1 : audio.level < 2 / 3 ? 2 : 3]!.icon
+  if (audio.muted) return 'speaker.slash.fill'
+  if (audio.level <= 0) return 'speaker.fill'
+  if (audio.level < 1 / 3) return 'speaker.wave.1.fill'
+  if (audio.level < 2 / 3) return 'speaker.wave.2.fill'
+  return 'speaker.wave.3.fill'
 }
 
 /** The tab a space shows: its selected tab when it's in that space, otherwise its first open tab. */

@@ -5,7 +5,7 @@ import { welcome, WINDOW } from './import-parts'
 
 const review = (name: string, publisher: string, at: number, left: number, can: string[]): ArxForm => ({
   id: 'review',
-  icon: { kind: 'symbol', name: 'box' },
+  icon: { kind: 'symbol', name: 'shippingbox' },
   title: `Add “${name}”?`,
   subtitle: `${publisher} · ${at} of 3 from Arc · into Personal`,
   sections: [
