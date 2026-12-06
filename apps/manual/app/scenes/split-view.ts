@@ -26,14 +26,26 @@ export default defineArxScene({
     await wait(1300)
     await context.rightClick('tab:arx')
     openMenu(context, [
-      { label: 'Convert to Vertical Split View' },
-      { label: 'Swap Panes' },
+      { label: 'Share Split View…' },
       { separator: true },
-      { label: 'Close Split View' },
+      { label: 'Separate All Tabs' },
+      { label: 'Add Tab…' },
+      { label: 'Convert to Vertical Split View' },
+      { separator: true },
+      { label: 'Pin Split View' },
+      { label: 'Move Items…' },
+      { separator: true },
+      { label: 'Tab Options', header: true },
+      { label: world.tabs.arx!.title, submenu: true },
+      { label: world.tabs.browser!.title, submenu: true },
+      { separator: true },
+      { label: 'Change Icon…' },
+      { label: 'Rename…' },
+      { label: 'Duplicate' },
     ])
     await wait(500)
     await move('menu:Convert to Vertical Split View')
-    world.menu!.highlighted = 0
+    world.menu!.highlighted = 4
     await wait(400)
     await click('menu:Convert to Vertical Split View', { stay: true })
     world.menu = null
