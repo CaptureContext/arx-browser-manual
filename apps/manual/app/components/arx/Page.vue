@@ -147,6 +147,9 @@ const chat = computed(() => props.tab.page.kind === 'chat'
     </template>
 
     <ArxSites v-else-if="['news', 'checkout', 'design', 'chooser', 'stream', 'unlock', 'ask'].includes(tab.page.kind)" :tab="tab" />
+    <ArxSiteProduct v-else-if="tab.page.kind === 'product'" :page="tab.page" />
+    <ArxSiteMail v-else-if="tab.page.kind === 'mail'" :page="tab.page" />
+    <ArxSiteStudio v-else-if="tab.page.kind === 'studio'" :tab="tab" />
 
     <div v-else class="blank"><ArxFavicon :icon="tab.icon" :size="40" /><span>{{ tab.url }}</span></div>
   </div>
