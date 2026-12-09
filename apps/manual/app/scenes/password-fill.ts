@@ -15,7 +15,7 @@ export default defineArxScene({
     await click('signin:user')
     await wait(350)
     const [x, y, w, h] = rect('signin:user')
-    const list = show(world, { kind: 'autofill', x, y: y + h + 4, w, icon: 'key.fill', rows: [{ title: 'max-krouk' }], manage: 'Manage passwords…', selected: null })
+    const list = show(world, { kind: 'autofill', x, y: y + h + 4, w, icon: 'key.fill', rows: [{ title: 'max-krouk', subtitle: 'Saved in Arx' }], manage: 'Manage passwords…', selected: null })
     await wait(900)
     await move('autofill:0')
     list.selected = 0

@@ -220,7 +220,7 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
   position: absolute;
   display: grid;
   box-sizing: border-box;
-  padding: 5px;
+  padding: 4px;
   border-radius: 10px;
   background: var(--arx-menu);
   box-shadow: 0 0 0 .5px var(--sys-separator), 0 10px 30px rgb(0 0 0 / .2);
@@ -235,9 +235,9 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
 }
 
 .autofill hr {
-  width: 100%;
+  width: calc(100% - 16px);
   height: 1px;
-  margin: 4px 0;
+  margin: 4px 8px;
   border: 0;
   background: var(--sys-separator);
 }
@@ -247,6 +247,8 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
   align-items: center;
   gap: 8px;
   height: 28px;
+  /* Rows touch: the 2px between two highlights is each row's own margin, as in the app. */
+  margin: 1px 0;
   padding: 0 8px;
   border-radius: 6px;
 }
