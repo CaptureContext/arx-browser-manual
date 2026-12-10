@@ -49,7 +49,9 @@ export type ArxPage =
   /** A mail site with a reply written and ready to send; `sent` once Send was pressed. */
   | { kind: 'mail', to: string, subject: string, body: string, sent: boolean,
     /** Replies sent earlier in the thread, above the one being written. */
-    replies?: string[] }
+    replies?: string[],
+    /** Files attached to the reply, and a file dragged over it. Target: `mail:reply`. */
+    attachments?: string[], dropping?: boolean }
   /** A 3D model site that asks you to sign in; `choosing` once Sign in with Google was pressed. */
   | { kind: 'studio', scroll?: number, choosing?: boolean }
   | { kind: 'blank' }
