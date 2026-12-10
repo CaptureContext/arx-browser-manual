@@ -2,8 +2,8 @@
 import type { ArxPage } from '~/utils/arxModel'
 
 // A stand-in mail site: a message, and a reply written under it with Send, the kind of
-// press Arx always asks about. Once sent, the reply joins the thread. The target is
-// `mail:send`.
+// press Arx always asks about. Once sent, the reply joins the thread. The targets are
+// `mail:send`, and `mail:reply` for a file dropped onto the reply to attach it.
 defineProps<{ page: Extract<ArxPage, { kind: 'mail' }> }>()
 </script>
 
@@ -24,9 +24,12 @@ defineProps<{ page: Extract<ArxPage, { kind: 'mail' }> }>()
         <header><i>M</i><b>You</b><small>Just now</small></header>
         <p>{{ page.body }}</p>
       </article>
-      <div v-else class="mail__reply">
+      <div v-else class="mail__reply" :class="{ 'is-dropping': page.dropping }" data-arx="mail:reply">
         <small>To: {{ page.to }}</small>
         <p>{{ page.body }}</p>
+        <div v-if="page.attachments?.length" class="mail__attachments">
+          <span v-for="name in page.attachments" :key="name"><i>PDF</i>{{ name }}</span>
+        </div>
         <footer><span class="mail__send" data-arx="mail:send">Send</span><span>Discard</span></footer>
       </div>
       <Transition name="mail-note"><span v-if="page.sent" class="mail__note">Message sent</span></Transition>
@@ -125,6 +128,41 @@ defineProps<{ page: Extract<ArxPage, { kind: 'mail' }> }>()
 /* The reply being written: the draft, with Send under it. */
 .mail__reply {
   box-shadow: 0 0 0 1px #c7d2e5, 0 6px 18px rgb(37 99 235 / .08);
+}
+
+.mail__reply.is-dropping {
+  box-shadow: 0 0 0 2px #2563eb, 0 6px 18px rgb(37 99 235 / .16);
+  background: #f5f8ff;
+}
+
+.mail__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mail__attachments span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px 6px 6px;
+  border-radius: 8px;
+  background: #f1f4f9;
+  font-size: 13px;
+}
+
+.mail__attachments i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #d6d6db;
+  color: #e5484d;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .mail__reply small {

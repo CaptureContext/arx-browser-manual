@@ -20,6 +20,7 @@ import tab_tear_off from './tab-tear-off'
 import favorite_previews from './favorite-previews'
 import downloads from './downloads'
 import downloadProgress from './download-progress'
+import downloadDrag from './download-drag'
 import media from './media'
 import developer_explain from './developer-explain'
 import devtools_docking from './devtools-docking'
@@ -115,6 +116,7 @@ export const scenes: Record<string, ArxScene> = {
   'favorite-previews': favorite_previews,
   'downloads': downloads,
   'download-progress': downloadProgress,
+  'download-drag': downloadDrag,
   'media': media,
   'developer-explain': developer_explain,
   'devtools-docking': devtools_docking,
