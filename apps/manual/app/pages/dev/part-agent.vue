@@ -69,7 +69,7 @@ const world = computed(() => {
     case 'paused': agent.signIn = { client, origin: 'https://github.com', status: 'paused' }; break
     case 'confirmed': agent.signIn = { client, origin: 'https://github.com', status: 'confirmed', keep: [{ name: client, on: true }] }; break
     case 'needs': agent.needsYou = { client, kind: 'handoff', text: 'Solve the CAPTCHA on this page', detail: 'I can\'t get past the “I\'m not a robot” check. Tell me when it\'s done.', takeOver: true, optional: true }; break
-    case 'ask': agent.needsYou = { client, kind: 'ask', text: 'Which account should I use?', detail: 'GitHub has two saved accounts.', options: ['max@capturecontext.dev', 'max-krouk'] }; break
+    case 'ask': agent.needsYou = { client, kind: 'ask', text: 'Which account should I use?', detail: 'GitHub has two saved accounts.', options: ['max@capturecontext.dev', 'capturecontext'] }; break
     case 'answer': agent.needsYou = { client, kind: 'ask', text: 'What should the repository be called?', answer: 'arx-manual' }; break
   }
   world.agent = agent

@@ -18,7 +18,7 @@ export default defineArxScene({
     await wait(500)
     zoom([780, 330], 1.35)
     await click('signin:user')
-    await type('max-krouk', (value) => { page.user = value })
+    await type('capturecontext', (value) => { page.user = value })
     await click('signin:password')
     await type('river-maple-42', (value) => { page.password = value }, { cps: 22 })
     await click('signin:submit')

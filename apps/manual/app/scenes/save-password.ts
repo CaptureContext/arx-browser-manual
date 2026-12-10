@@ -13,7 +13,7 @@ export default defineArxScene({
     if (page.kind !== 'signin') return
     zoom([780, 330], 1.35)
     await click('signin:user')
-    await type('max-krouk', (value) => { page.user = value })
+    await type('capturecontext', (value) => { page.user = value })
     await click('signin:password')
     await type('river-maple-42', (value) => { page.password = value }, { cps: 22 })
     await click('signin:submit')
@@ -22,7 +22,7 @@ export default defineArxScene({
       kind: 'dialog', id: 'save', style: 'popup',
       icon: { kind: 'symbol', name: 'key.fill' },
       title: 'Save password for https://github.com?',
-      subtitle: 'max-krouk',
+      subtitle: 'capturecontext',
       note: 'Saved in this profile only. Other profiles can\'t use it.',
       buttons: [{ label: 'Never' }, { label: 'Not now' }, { label: 'Save', primary: true }],
     })

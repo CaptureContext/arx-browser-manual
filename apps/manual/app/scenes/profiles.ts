@@ -7,7 +7,7 @@ export default defineArxScene({
     world.space = 2
     world.selected = 'w-github'
     world.tabs['w-github']!.page = { kind: 'account', site: 'GitHub', account: 'max-capturecontext', color: '#8250df' }
-    world.tabs['fav-github']!.page = { kind: 'account', site: 'GitHub', account: 'max-krouk', color: '#2da44e' }
+    world.tabs['fav-github']!.page = { kind: 'account', site: 'GitHub', account: 'capturecontext', color: '#2da44e' }
   },
   async run(context) {
     const { world, wait, click, zoom } = context
