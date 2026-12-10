@@ -56,6 +56,10 @@ import bangs from './bangs'
 import zoom from './zoom'
 import split_view from './split-view'
 import password_fill from './password-fill'
+import passkey_fill from './passkey-fill'
+import passkey_sheet from './passkey-sheet'
+import sign_in_settings from './sign-in-settings'
+import sign_in_sources from './sign-in-sources'
 import card_fill from './card-fill'
 import permission_prompt from './permission-prompt'
 import runway from './runway'
@@ -147,6 +151,10 @@ export const scenes: Record<string, ArxScene> = {
   'zoom': zoom,
   'split-view': split_view,
   'password-fill': password_fill,
+  'passkey-fill': passkey_fill,
+  'passkey-sheet': passkey_sheet,
+  'sign-in-settings': sign_in_settings,
+  'sign-in-sources': sign_in_sources,
   'card-fill': card_fill,
   'permission-prompt': permission_prompt,
   'runway': runway,

@@ -112,13 +112,28 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
         />
       </div>
 
-      <!-- Saved accounts or cards under a form field -->
-      <div v-else-if="item.kind === 'autofill'" class="autofill" :style="{ left: `${item.x}px`, top: `${item.y}px`, width: `${Math.min(Math.max(item.w, 240), 420)}px` }">
-        <span v-for="(row, at) in item.rows" :key="row.title" class="autofill__row" :class="{ 'is-on': item.selected === at, 'is-detailed': row.subtitle }" :data-arx="`autofill:${at}`">
-          <i><ArxSymbol :name="item.icon" /></i><span><b>{{ row.title }}</b><small v-if="row.subtitle">{{ row.subtitle }}</small></span>
-        </span>
-        <hr>
-        <span class="autofill__row" data-arx="autofill:manage"><i><ArxSymbol name="gearshape" /></i><span><b>{{ item.manage }}</b></span></span>
+      <!-- Suggestions under a form field: rows, then the footer that ends the list -->
+      <div v-else-if="item.kind === 'autofill'" class="autofill" :class="{ 'has-header': item.header }" :style="{ left: `${item.x}px`, top: `${item.y}px`, width: `${Math.min(Math.max(item.w, 240), 420)}px` }">
+        <span v-if="item.header" class="autofill__header" data-arx="autofill:header">{{ item.header }}</span>
+        <div class="autofill__rows">
+          <template v-for="(row, at) in item.rows" :key="`${at}:${row.title}`">
+            <hr v-if="row.divider" class="autofill__divider">
+            <ArxAutofillRow :row="row" :on="item.selected === at" :data-arx="`autofill:${at}`" />
+          </template>
+        </div>
+        <template v-if="item.footer?.length">
+          <hr class="autofill__footer-line">
+          <div class="autofill__footer">
+            <ArxAutofillRow
+              v-for="(row, at) in item.footer"
+              :key="row.title"
+              :row="row"
+              :tall="item.grouped"
+              :on="item.selected === item.rows.length + at"
+              :data-arx="`autofill:${item.rows.length + at}`"
+            />
+          </div>
+        </template>
       </div>
 
       <!-- A prompt card as a sheet on its window: a permission request, or a link for another app -->
@@ -211,16 +226,17 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
   background: var(--sys-modal);
 }
 
-/* The list under a form field (AutofillSuggestionList): the menu's material in a hairline,
-   5 around, corners 10. A row is 28 tall, 40 with a second line, its symbol in an 18-point
-   column; the chosen one takes the system's selection. */
+/* The list under a form field (AutofillSuggestionList): the regular material in a hairline,
+   corners 10. Its rows scroll 4 in from its edges; a line runs edge to edge above the footer,
+   9 high with the line in the middle. A source the list opened into keeps its name at the top,
+   11 semibold on a thin material, as much room below it as above. */
 .autofill {
   --selection: rgb(0 0 0 / .1);
 
   position: absolute;
   display: grid;
   box-sizing: border-box;
-  padding: 4px;
+  overflow: hidden;
   border-radius: 10px;
   background: var(--arx-menu);
   box-shadow: 0 0 0 .5px var(--sys-separator), 0 10px 30px rgb(0 0 0 / .2);
@@ -234,58 +250,45 @@ const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, t
   --selection: rgb(255 255 255 / .14);
 }
 
+.autofill__rows {
+  display: grid;
+  padding: 4px 4px 0;
+}
+
+.autofill:not(:has(.autofill__footer)) .autofill__rows {
+  padding-bottom: 4px;
+}
+
+.autofill.has-header .autofill__rows {
+  padding-top: 0;
+}
+
+.autofill__header {
+  padding: 5px 12px;
+  background: rgb(255 255 255 / .35);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+}
+
+:root[data-theme="dark"] .autofill__header {
+  background: rgb(255 255 255 / .06);
+}
+
+.autofill__footer {
+  display: grid;
+  padding: 0 4px 4px;
+}
+
 .autofill hr {
-  width: calc(100% - 16px);
   height: 1px;
-  margin: 4px 8px;
+  margin: 4px 0;
   border: 0;
   background: var(--sys-separator);
 }
 
-.autofill__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  /* Rows touch: the 2px between two highlights is each row's own margin, as in the app. */
-  margin: 1px 0;
-  padding: 0 8px;
-  border-radius: 6px;
-}
-
-.autofill__row.is-detailed {
-  height: 40px;
-}
-
-.autofill__row.is-on {
-  background: var(--selection);
-}
-
-.autofill__row i {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 18px;
-  color: var(--sys-secondary);
-}
-
-.autofill__row > span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.autofill__row b {
-  overflow: hidden;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.autofill__row small {
-  color: var(--sys-secondary);
-  font-size: 10px;
-  line-height: 13px;
+.autofill__divider {
+  margin: 4px 8px !important;
 }
 
 /* A plain app window: a heading and a few lines */

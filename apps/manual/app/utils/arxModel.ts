@@ -23,7 +23,7 @@ export type ArxPage =
   /** Developer mode's explanation when nothing answers on a local port. */
   | { kind: 'error', host: string }
   /** A site's sign-in form; `signedIn` shows the account page instead. */
-  | { kind: 'signin', site: string, user: string, password: string, signedIn: boolean, account: string }
+  | { kind: 'signin', site: string, user: string, password: string, signedIn: boolean, account: string, /** The site's Sign in with a passkey button. */ passkey?: boolean }
   /** A site as a signed-in account sees it. */
   | { kind: 'account', site: string, account: string, color: string }
   | { kind: 'video', title: string, playing: boolean }
@@ -513,6 +513,12 @@ export interface ArxFormRow {
   drill?: boolean
   /** A green check before its button, as an agent app that already has Arx shows. */
   done?: boolean
+  /** A handle to drag the row by, as a sign-in source has. Target: `grip:<label>`. */
+  grip?: boolean
+  /** A sign-in icon in place of the symbol: an app's icon, with a badge's glyph (ArxSignInIcon). */
+  signIn?: { app: 'arx' | 'passwords', badge?: string }
+  /** The switch at the mini size, as a sign-in source's. */
+  mini?: boolean
 }
 
 export interface ArxFormSection {
@@ -557,10 +563,32 @@ export interface ArxForm {
   aside?: { title: string, detail: string, warning?: string, mark?: boolean, selected?: boolean, color: string }[]
 }
 
+/** One row of the list under a form field (AutofillSuggestionRow). */
+export interface ArxAutofillRow {
+  title: string
+  /** Its type and where it's from: Password • Arx, Typed before, 2 suggestions. */
+  subtitle?: string
+  /** The leading icon where the row comes from: Arx's icon or the Passwords app's (ArxSignInIcon). */
+  app?: 'arx' | 'passwords'
+  /** The leading symbol, for a row of no store: a card, the page's own list, Manage. */
+  icon?: string
+  /** What the row is, as a glyph at its trailing edge: touchid, person.badge.key.fill and so on. */
+  glyph?: string
+  /** A source, which opens to its rows: a chevron at the trailing edge. */
+  opens?: boolean
+  /** A line above it: the sources that follow results. */
+  divider?: boolean
+}
+
 export type ArxOverlay =
   | { kind: 'form', form: ArxForm, width: number, height?: number, at?: [number, number], dim?: boolean }
-  /** The list under a form field: saved accounts or cards, then Chromium's manage row. */
-  | { kind: 'autofill', x: number, y: number, w: number, icon: string, rows: { title: string, subtitle?: string }[], manage: string, selected: number | null }
+  /**
+   * The list under a form field (AutofillSuggestionList): its rows, then the footer of rows
+   * that end it. `selected` counts the rows, then the footer's. `header` is the source a list
+   * opened into, pinned at its top. A sign-in list grouped by source (`grouped`) draws its
+   * footer rows full height.
+   */
+  | { kind: 'autofill', x: number, y: number, w: number, rows: ArxAutofillRow[], footer?: ArxAutofillRow[], header?: string, grouped?: boolean, selected: number | null }
   /** A prompt card on a window: an icon, a question, and stacked buttons with the main one last. */
   | {
       kind: 'prompt'
@@ -574,6 +602,12 @@ export type ArxOverlay =
       check?: { label: string, on: boolean }
       buttons: { label: string, primary?: boolean, hint?: string }[]
       busy?: string
+      /** The passkey sheet's ways to sign in, one row each: a symbol and a name. Targets are `prompt:<name>`. */
+      ways?: { name: string, icon: string }[]
+      /** The passkey sheet's QR code step: Safari's plain header, a leading title and one line, no icon. */
+      plain?: boolean
+      /** A QR code across the card, with the passkey glyph in its middle. */
+      qr?: boolean
       /** The card's center, in window points; the window's center when missing. */
       at?: [number, number]
     }
@@ -776,9 +810,9 @@ export function demoWorld(): ArxWorld {
     tab('chat-tab', 'Summarize this page', 'chat', { kind: 'symbol', name: 'arx.face' }, { kind: 'chat', question: 'Summarize this page', answer: '' }),
     tab('w-gmail', 'Gmail', 'mail.google.com', ICON.gmail),
     tab('w-linear', 'Linear', 'linear.app', ICON.linear),
-    tab('gh-personal', 'GitHub', 'github.com', ICON.github, { kind: 'account', site: 'GitHub', account: 'max-krouk', color: '#2da44e' }),
+    tab('gh-personal', 'GitHub', 'github.com', ICON.github, { kind: 'account', site: 'GitHub', account: 'capturecontext', color: '#2da44e' }),
     tab('gh-work', 'GitHub', 'github.com', ICON.github, { kind: 'account', site: 'GitHub', account: 'max-capturecontext', color: '#8250df' }),
-    tab('signin', 'Sign in to GitHub', 'github.com/login', ICON.github, { kind: 'signin', site: 'GitHub', user: '', password: '', signedIn: false, account: 'max-krouk' }),
+    tab('signin', 'Sign in to GitHub', 'github.com/login', ICON.github, { kind: 'signin', site: 'GitHub', user: '', password: '', signedIn: false, account: 'capturecontext' }),
     tab('talk', 'Swift concurrency, explained', 'youtube.com/watch?v=swift', ICON.youtube, { kind: 'video', title: 'Swift concurrency, explained', playing: false }),
     tab('store', 'Focus Reader - Chrome Web Store', 'chromewebstore.google.com/detail/focus-reader', ICON.google, { kind: 'store', name: 'Focus Reader', installed: false }),
     tab('meet', 'Design review - Meet', 'meet.google.com/abc-defg-hij', { kind: 'letter', letter: 'M', bg: '#00897b', fg: '#fff' }, { kind: 'meet' }),

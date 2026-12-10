@@ -16,7 +16,12 @@ defineProps<{ item: Extract<ArxOverlay, { kind: 'prompt' }> }>()
     :style="item.at ? { left: `${item.at[0]}px`, top: `${item.at[1]}px` } : {}"
     :data-arx="`prompt:${item.id}`"
   >
-    <div class="prompt__head">
+    <!-- The passkey sheet's QR code step: Safari's plain header, its title and one line. -->
+    <div v-if="item.plain" class="prompt__plain">
+      <b>{{ item.title }}</b>
+      <p v-if="item.body">{{ item.body }}</p>
+    </div>
+    <div v-else class="prompt__head">
       <span class="prompt__icon">
         <!-- A symbol stands in where there is no picture, most of the frame tall. -->
         <ArxSymbol v-if="item.icon.kind === 'symbol'" :name="item.icon.name" />
@@ -27,6 +32,12 @@ defineProps<{ item: Extract<ArxOverlay, { kind: 'prompt' }> }>()
       <p v-if="item.body">{{ item.body }}</p>
       <code v-if="item.link">{{ item.link }}</code>
     </div>
+    <div v-if="item.ways" class="prompt__ways">
+      <span v-for="way in item.ways" :key="way.name" class="prompt__way" :data-arx="`prompt:${way.name}`">
+        <i><ArxSymbol :name="way.icon" weight="medium" /></i>{{ way.name }}
+      </span>
+    </div>
+    <ArxQRCode v-if="item.qr" class="prompt__qr" />
     <div v-if="item.note || item.check" class="prompt__details">
       <p v-if="item.note">{{ item.note }}</p>
       <span v-if="item.check" class="prompt__check" data-arx="prompt:check">
@@ -154,6 +165,53 @@ defineProps<{ item: Extract<ArxOverlay, { kind: 'prompt' }> }>()
   color: var(--sys-secondary);
   font: 10px/13px ui-monospace, "SF Mono", Menlo, monospace;
   overflow-wrap: anywhere;
+}
+
+/* Safari's header: a leading bold title, then its line in the secondary colour. */
+.prompt__plain {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+
+.prompt__plain b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* The ways to sign in: a symbol in a 22-point column, the name on up to two lines, each
+   row on the quaternary fill, 8 round, 4 apart. */
+.prompt__ways {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.prompt__way {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / .05);
+  color: var(--sys-secondary);
+}
+
+:root[data-theme="dark"] .prompt__way {
+  background: rgb(255 255 255 / .05);
+}
+
+.prompt__way i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  font-size: 15px;
+}
+
+.prompt__qr {
+  margin-top: 4px;
 }
 
 .prompt__details {

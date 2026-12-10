@@ -96,6 +96,7 @@ const chat = computed(() => props.tab.page.kind === 'chat'
           <label data-arx="signin:password"><small>Password</small><span>{{ '•'.repeat(tab.page.password.length) }}</span></label>
           <span class="signin__submit" data-arx="signin:submit">Sign in</span>
         </div>
+        <span v-if="tab.page.passkey" class="signin__passkey" data-arx="signin:passkey">Sign in with a passkey</span>
       </div>
     </template>
 
@@ -581,6 +582,19 @@ const chat = computed(() => props.tab.page.kind === 'chat'
   border-radius: 6px;
   background: #1f883d;
   color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* A site's own passkey button, under its form */
+.signin__passkey {
+  width: 320px;
+  margin-top: 14px;
+  padding: 7px;
+  box-sizing: border-box;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
   font-weight: 600;
   text-align: center;
 }

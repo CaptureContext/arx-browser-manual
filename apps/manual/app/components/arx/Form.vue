@@ -84,7 +84,9 @@ const selected = computed(() => props.form.aside?.find(item => item.selected))
               <span v-if="row.spinner" class="form__spinner" />
               <ArxControlCheckbox v-if="row.check !== undefined" :on="row.check" />
               <i v-if="row.dot" class="form__icon"><b class="form__dot" :class="`is-${row.dot}`" /></i>
-              <ArxFavicon v-if="row.favicon" :icon="row.favicon" :size="20" />
+              <ArxSymbol v-if="row.grip" name="line.3.horizontal" class="form__grip" :data-arx="`grip:${row.label}`" />
+              <ArxSignInIcon v-if="row.signIn" :app="row.signIn.app" :badge="row.signIn.badge" :size="20" />
+              <ArxFavicon v-else-if="row.favicon" :icon="row.favicon" :size="20" />
               <i v-else-if="row.icon" class="form__icon" :class="row.tone ? `is-${row.tone}` : ''"><ArxSymbol :name="row.icon" :weight="row.icon === 'chevron.right' ? 'bold' : 'regular'" /></i>
               <span class="form__text">
                 <span :class="{ 'is-mono': row.mono && !bare }">{{ row.label }}</span>
@@ -107,7 +109,7 @@ const selected = computed(() => props.form.aside?.find(item => item.selected))
                 <ArxControlRaised v-else-if="form.hero" shape="capsule" :height="row.icon ? 22 : 28" :data-arx="`act:${row.button}`">{{ row.button }}</ArxControlRaised>
                 <ArxControlButton v-else :data-arx="`act:${row.button}`">{{ row.button }}</ArxControlButton>
               </template>
-              <ArxControlSwitch v-if="row.toggle !== undefined" :on="row.toggle" :data-arx="`switch:${row.label}`" />
+              <ArxControlSwitch v-if="row.toggle !== undefined" :on="row.toggle" :size="row.mini ? 'mini' : 'small'" :data-arx="`switch:${row.label}`" />
               <!-- A row of a pane that only opens something is a drill-down row. -->
               <ArxSymbol v-if="row.drill || (chrome === 'plain' && row.icon && !row.value && !row.button && !row.popup && row.toggle === undefined)" name="chevron.right" weight="semibold" class="form__chevron" />
             </div>
@@ -453,6 +455,13 @@ h4 + .form__caption {
 .is-mono {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 12px;
+}
+
+/* A sign-in source's handle: three lines in the tertiary colour, in a 16 frame. */
+.form__grip {
+  width: 16px;
+  margin-right: -2px;
+  color: var(--arx-tertiary);
 }
 
 /* A row's symbol, in a 20 frame. */
