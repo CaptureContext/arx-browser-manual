@@ -898,12 +898,12 @@ const captureMenu = [
   transition: transform .34s cubic-bezier(.3, 1.12, .4, 1), opacity .34s cubic-bezier(.3, 1, .4, 1), filter .34s cubic-bezier(.3, 1, .4, 1);
 }
 
-/* Behind a Peek the page card steps back to 96% of its size, out of focus, and fades to 70%
+/* Behind a Peek the page card steps back to 97.5% of its size, out of focus, and fades to 70%
    (BrowserMetrics.Peek): blurred rather than covered, so the page stays itself. */
 .stack.is-receded {
-  transform: scale(.96);
+  transform: scale(.975);
   opacity: .7;
-  filter: blur(12px);
+  filter: blur(10px);
 }
 
 /* While the page area moves between spaces its pages travel as cards of their own (ArxSpaceMove),
