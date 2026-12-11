@@ -89,9 +89,9 @@ const cards = computed(() => {
 
 /* Behind a Peek, as the page card is at rest. */
 .space-move__page.is-receded {
-  transform: scale(.96);
+  transform: scale(.975);
   opacity: .7;
-  filter: blur(12px);
+  filter: blur(10px);
 }
 
 .space-move__dim {
