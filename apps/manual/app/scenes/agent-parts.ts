@@ -120,6 +120,8 @@ export function mcpPane(siteRules: ArxFormSection[]): ArxFormSection[] {
         { label: 'Claude Desktop', detail: 'Found', button: 'Add…' },
         { label: 'Codex', detail: 'Not found on this Mac', dim: true, button: 'Add…' },
         { label: 'Cursor', detail: 'Found', button: 'Add…' },
+        { label: 'Antigravity', detail: 'Found', button: 'Add…' },
+        { label: 'Antigravity CLI', detail: 'Found', button: 'Add…' },
       ],
     },
   ]
