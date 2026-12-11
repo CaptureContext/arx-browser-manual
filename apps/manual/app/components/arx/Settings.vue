@@ -241,8 +241,8 @@ function destination(title: string, named?: string) {
                   <i class="glyph"><ArxSymbol name="arrow.turn.down.right" /></i><span>Otherwise</span>
                   <span class="route__pickers">
                     <ArxControlPopup symbol="rectangle.inset.topright.filled">Little Arx</ArxControlPopup>
-                    <ArxControlPopup symbol="clock.arrow.circlepath">Most Recent Profile</ArxControlPopup>
-                    <ArxControlPopup symbol="clock.arrow.circlepath">Most Recent Space</ArxControlPopup>
+                    <!-- The default: the profile asks, so there's no space menu (DEV-1523). -->
+                    <ArxControlPopup symbol="questionmark.circle">Ask for a Destination</ArxControlPopup>
                   </span>
                 </div>
               </div>
