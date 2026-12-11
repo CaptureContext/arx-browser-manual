@@ -3,8 +3,8 @@
   The passkey sheet's QR code (QRCodeCard in arx-browser): a code across the card, its
   modules rounded and run together as Iris draws its codes, the three finder squares as
   rounded rings, and the sheet's passkey glyph, a person with a key, in a clear middle. The
-  card is the label's colour and the modules the sheet's, so it's light on a dark sheet and
-  dark on a light one, as the app draws it today.
+  card follows the theme, as the app draws it today (DEV-1503): white with dark modules in
+  light mode, near-black with light modules in dark mode.
 
   The modules are made up: a fixed pattern from a seeded generator, never a real request.
 */
@@ -72,13 +72,13 @@ const path = (() => {
   place-items: center;
   aspect-ratio: 1;
   border-radius: 16px;
-  background: #f2f2f2;
-  color: #111;
+  background: #0f0f0f;
+  color: #f0f0f0;
 }
 
 :root:not([data-theme="dark"]) .qr {
-  background: #1c1c1e;
-  color: #f2f2f2;
+  background: #fff;
+  color: #121212;
 }
 
 .qr svg {
