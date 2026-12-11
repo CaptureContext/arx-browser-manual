@@ -26,10 +26,12 @@ export default defineArxScene({
     await wait(500)
     await click('prompt:Use a phone, tablet, or security key')
     // The QR code step speaks as Safari's sheet does: a plain header, and the code across the sheet.
+    // The way offered a security key too, so a line under the code says it still works (DEV-1504).
     Object.assign(sheet, {
       plain: true, qr: true, ways: undefined,
       title: 'Scan QR Code',
       body: 'Scan this QR code with a compatible device to sign in to “github.com”.',
+      note: 'You can also use a security key.',
     })
     await wait(2600)
     await click('prompt:Cancel')
