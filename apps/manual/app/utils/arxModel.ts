@@ -694,7 +694,7 @@ export interface ArxSiteMenu {
   /** Each permission's pop-up shows the value the site gets, such as Ask; `set` when it's the site's own. */
   permissions: { label: string, icon: string, value: string, set?: boolean }[]
   confirmClear: boolean
-  /** The Open in WebKit and Dark page buttons' states; off when missing. */
+  /** The page shows in WebKit, so the engine key says Switch to Chromium; and the Dark page button's state. Off when missing. */
   webKit?: boolean
   darkPage?: boolean
 }
