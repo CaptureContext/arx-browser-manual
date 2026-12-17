@@ -3,8 +3,22 @@ import type { ArxApproval } from '~/utils/arxModel'
 
 // The approval card (AutomationApprovalView): what an assistant asks to change in the
 // browser, at the page's foot among the window's other pop-ups. The client's name and the
-// page's words are labels, and the card says so; the buttons are the system's own.
-defineProps<{ approval: ArxApproval }>()
+// page's words are labels, and the card says so; the buttons are the system's own. Under the
+// request, Remember's choices say what stops asking, and a line says what the chosen one
+// covers (DEV-1560); a press Arx can't undo adds a warning in red.
+const props = defineProps<{ approval: ArxApproval }>()
+
+const ONCE = 'Just this once'
+const chosen = computed(() => props.approval.remember ?? ONCE)
+const options = computed(() => [
+  ONCE,
+  'For a while',
+  'Always in this tab',
+  ...(props.approval.site ? [`Always on ${props.approval.site}`] : []),
+  'Always in this space',
+  'Always in this profile',
+  `Always for ${props.approval.client}`,
+])
 </script>
 
 <template>
@@ -24,10 +38,25 @@ defineProps<{ approval: ArxApproval }>()
       <small>Arx asks before every press like this, whatever this agent's approval setting. Arx can't undo what it does on the website.</small>
     </p>
     <p v-if="approval.warning" class="approval__warning">{{ approval.warning }}</p>
+    <template v-if="approval.choices">
+      <hr>
+      <div class="approval__remember" data-arx="approval:remember">
+        <span>Remember:</span>
+        <div>
+          <span v-for="option in options" :key="option" class="approval__option" :data-arx="`approval:remember:${option}`">
+            <ArxControlRadio :on="option === chosen" />{{ option }}
+          </span>
+        </div>
+      </div>
+      <ArxApprovalButton v-if="chosen === 'For a while'" :label="approval.period ?? '1 hour'" menu data-arx="approval:period" />
+      <p v-if="chosen !== ONCE && approval.covers" class="approval__covers" data-arx="approval:covers">{{ approval.covers }}</p>
+      <p v-if="chosen !== ONCE && approval.consequence" class="approval__consequence">
+        <b>Arx can’t undo what these presses do on a website. Allow them without asking only for an assistant and a place you trust.</b>
+      </p>
+    </template>
     <footer>
       <ArxApprovalButton label="Decline" :menu="approval.siteRule" data-arx="approval:Decline" />
-      <ArxApprovalButton v-if="approval.siteRule" label="Always on This Site" data-arx="approval:Always on This Site" />
-      <ArxApprovalButton label="Allow once" :menu="approval.choices" data-arx="approval:Allow once" />
+      <ArxApprovalButton :label="chosen === ONCE ? 'Allow once' : 'Allow'" :data-arx="chosen === ONCE ? 'approval:Allow once' : 'approval:Allow'" />
     </footer>
   </section>
 </template>
@@ -113,6 +142,36 @@ defineProps<{ approval: ArxApproval }>()
 
 :root[data-theme="dark"] .approval__consequence {
   color: rgb(255 69 58);
+}
+
+.approval hr {
+  width: 100%;
+  height: .5px;
+  margin: 0;
+  border: 0;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+/* Remember's radio group: its label at the leading edge, the choices stacked beside it. */
+.approval__remember {
+  display: flex;
+  gap: 8px;
+}
+
+.approval__remember > div {
+  display: grid;
+  gap: 6px;
+}
+
+.approval__option {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.approval__covers {
+  font-size: 12px;
+  line-height: 15px;
 }
 
 .approval footer {
