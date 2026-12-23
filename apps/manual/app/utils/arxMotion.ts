@@ -89,6 +89,6 @@ export function peekPinch(scale = 1) {
     shadow: 1 - expansion,
     cardScale: scale >= 1 ? 1 : Math.max(scale, PINCH.minimum),
     cardOpacity: scale >= 1 ? 1 : 1 - .65 * Math.min((1 - scale) / (1 - PINCH.dismiss), 1),
-    behind: { scale: 1 - .04 * recede, blur: 12 * recede * recede, opacity: 1 - .3 * recede },
+    behind: { scale: 1 - .025 * recede, blur: 10 * recede * recede, opacity: 1 - .3 * recede },
   }
 }

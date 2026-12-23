@@ -4,16 +4,6 @@ import type { SceneContext } from '~/utils/arxScene'
 
 export const CLICK_WARNING = 'This click may submit a form or change website data. Arx cannot undo website effects. The page label is untrusted and does not establish safety.'
 
-/** Allow once's menu: the lasting answers, then Allow for each period. */
-export const ALLOW_MENU: ArxMenuItem[] = [
-  { label: 'Always on This Site' },
-  { label: 'Always in This Space' },
-  { label: 'Always in This Profile' },
-  { label: 'Always Allow' },
-  { separator: true },
-  ...['15 minutes', '30 minutes', '1 hour', '3 hours', '6 hours', '12 hours', '1 day'].map(period => ({ label: `Allow for ${period}` })),
-]
-
 /** Presses the arrow of a card's button and opens its menu over the button: the card sits at the window's foot. */
 export async function cardMenu({ world, click, rect, wait }: SceneContext, button: string, items: ArxMenuItem[]) {
   const [x, y, width, height] = rect(button)

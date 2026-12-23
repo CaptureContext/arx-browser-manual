@@ -234,14 +234,22 @@ export interface ArxApproval {
   warning?: string
   /** Its place among the requests waiting: [1, 3] reads "1 of 3". */
   queue?: [number, number]
-  /** The press can be answered for its site: Decline gets a menu and Always on This Site joins. */
+  /** The press can be answered for its site: Decline gets a menu with Never on This Site. */
   siteRule?: boolean
   /**
-   * Allow once has its menu of other answers (Always in This Space, Allow for 1 hour…), as
-   * most changes do. Signing in with a saved password, downloads, scripts and a press that
-   * pays, sends, posts or deletes don't.
+   * The Remember choices under the request (DEV-1560): Just this once, For a while, and
+   * Always in this tab, on the site, in this space, in this profile and for the assistant.
+   * Every request offers them but an extension install and signing in with a saved password.
    */
   choices?: boolean
+  /** The site the "Always on …" choice names, such as "mail.google.com". */
+  site?: string
+  /** The chosen one, as its label reads; Just this once when unset. */
+  remember?: string
+  /** The duration beside For a while, such as "1 hour". */
+  period?: string
+  /** What the chosen rule lets through: "Allows file uploads by Claude without asking, in this space." */
+  covers?: string
 }
 
 /** A sign-in an assistant hands to you, on a card at the page's foot: the request, the pause
@@ -686,7 +694,7 @@ export interface ArxSiteMenu {
   /** Each permission's pop-up shows the value the site gets, such as Ask; `set` when it's the site's own. */
   permissions: { label: string, icon: string, value: string, set?: boolean }[]
   confirmClear: boolean
-  /** The Open in WebKit and Dark page buttons' states; off when missing. */
+  /** The page shows in WebKit, so the engine key says Switch to Chromium; and the Dark page button's state. Off when missing. */
   webKit?: boolean
   darkPage?: boolean
 }

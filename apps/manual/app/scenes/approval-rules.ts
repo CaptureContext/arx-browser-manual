@@ -1,7 +1,7 @@
 import type { ArxApproval } from '~/utils/arxModel'
 import { demoSettings, ICON, openTab } from '~/utils/arxModel'
 import { defineArxScene } from '~/utils/arxScene'
-import { ALLOW_MENU, browse, cardMenu, CLICK_WARNING, clientPage } from './agent-parts'
+import { CLICK_WARNING, clientPage } from './agent-parts'
 
 const CLIENT = 'Claude Code'
 const TAB = 'ridge-boots'
@@ -13,10 +13,12 @@ const press = (element: string): ArxApproval => ({
   rows: [{ label: 'Target', value: TITLE }, { label: 'Page element', value: element }],
   warning: CLICK_WARNING,
   choices: true,
+  site: 'trailgear.example',
+  covers: 'Allows changes by Claude Code without asking, in this profile for 1 hour.',
 })
 
 export default defineArxScene({
-  caption: 'Allow once has a menu of other answers. Allow for 1 hour lets this assistant make changes in this profile without asking, so its next click runs with no card. The rule is on the client\'s page in Settings with the time it has left. Remove it, and the next click asks again.',
+  caption: 'Under the request, Remember lists what can stop asking. For a while with 1 hour lets this assistant make changes in this profile without asking, and the card says so before you allow it; its next click runs with no card. The rule is on the client\'s page in Settings with the time it has left. Remove it, and the next click asks again.',
   setup(world) {
     world.tabs[TAB] = {
       id: TAB,
@@ -36,12 +38,14 @@ export default defineArxScene({
     world.agent = { approval: press('button: EU 43') }
     world.tabAgents = { [TAB]: 'needsYou' }
     await wait(1200)
-    zoom([779, 590], 1.3)
-    await cardMenu(context, 'approval:Allow once', ALLOW_MENU)
-    await browse(context, ['Always on This Site', 'Always in This Space', 'Always in This Profile', 'Always Allow'])
-    await browse(context, ['Allow for 1 hour'], 450)
-    await click('menu:Allow for 1 hour', { stay: true })
-    world.menu = null
+    zoom([779, 560], 1.3)
+    await move('approval:remember:Always in this space', { ms: 400 })
+    await wait(500)
+    await click('approval:remember:For a while')
+    world.agent!.approval!.remember = 'For a while'
+    world.agent!.approval!.period = '1 hour'
+    await wait(1400)
+    await click('approval:Allow', { stay: true })
     // The click runs, and for the next hour its changes in this profile don't ask.
     world.agent = { presence: { client: CLIENT } }
     world.tabAgents = { [TAB]: 'acting' }
@@ -64,8 +68,8 @@ export default defineArxScene({
     await click(`agent:${CLIENT}`)
     const rule = [{
       header: 'Allowed Without Asking',
-      rows: [{ label: 'All of Personal', detail: 'Changes\n59 min left', button: 'Remove' }],
-      footer: 'What you allowed this client from an approval card’s other options. Uploads, payments, posts, deletions, downloads, scripts and site permissions still ask every time.',
+      rows: [{ label: 'All of Personal', detail: 'Allows changes without asking\n59 min left', button: 'Remove' }],
+      footer: 'What you allowed this client on approval cards. Each rule covers one kind of action: allowing changes never allows uploads or payments.',
     }]
     const sections = (rules: typeof rule) => clientPage({
       sessions: 1,

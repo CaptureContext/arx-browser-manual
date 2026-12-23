@@ -43,7 +43,7 @@ const place = computed(() => ({
       <span class="key" title="Hide Element…"><ArxSymbol name="arx.scope" /></span>
       <span class="key" title="Picture in Picture"><ArxSymbol name="pip.enter" /></span>
       <span class="key" title="Reading Mode"><ArxSymbol name="doc.plaintext" /></span>
-      <span class="key" :class="{ 'is-on': menu.webKit }" title="Open in WebKit" data-arx="site-menu:webkit"><i /><ArxSymbol name="safari" /></span>
+      <span class="key" :title="menu.webKit ? 'Switch to Chromium' : 'Switch to WebKit'" data-arx="site-menu:webkit"><i /><ArxSymbol :name="menu.webKit ? 'globe' : 'safari'" /></span>
       <span class="key" :class="{ 'is-on': menu.darkPage }" title="Dark page" data-arx="site-menu:dark-page"><i /><ArxSymbol :name="menu.darkPage ? 'moon.fill' : 'moon'" /></span>
     </div>
     <section class="site-menu__extensions">
